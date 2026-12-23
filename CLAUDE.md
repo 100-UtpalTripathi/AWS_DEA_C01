@@ -6,16 +6,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A personal Markdown note vault for AWS Certified Data Engineer – Associate (DEA-C01) exam prep, built incrementally across sessions as the user feeds in exam-prep slide screenshots topic by topic. There is no build, lint, or test tooling — every "task" here is reading, writing, or restructuring `.md` files.
 
-## Directory structure
+The repo root holds **two separate, independent note sets** — kept apart because they have different owners and different rules:
+
+- **`Self-Made Notes/`** — the user's own vault, described in full below. This is the only folder Claude edits, fact-checks, or restructures. All house-style rules, the README/INDEX sync requirement, and the "always add differences" audit apply **only** inside this folder.
+- **`Laura-Galera-Notes/`** — an unmodified snapshot of a third party's public notes repo (`github.com/lauragalera/aws-data-engineer-associate-notes`), kept for side-by-side reference/comparison while studying. It is **not** this vault's content: don't fact-check it, don't restructure it, don't make it match this vault's house style, and don't edit it at all unless the user explicitly asks to. It has its own README and its own organization — leave both as fetched. When the user asks to refresh it, re-fetch the whole folder from the source repo rather than hand-editing it.
+
+`CLAUDE.md` itself stays at the repo root (not inside `Self-Made Notes/`) since it governs how Claude works across the whole repo, including the boundary between the two folders above.
+
+## Directory structure (inside `Self-Made Notes/`)
 
 - `00-Core-Concepts/` — cross-cutting data engineering concepts not tied to one AWS service (sampling, data skew, data validation).
 - `01-Topic-Notes/Domain-{1-4}-.../` — per-service notes, organized by the four official exam domains. A service with enough depth gets its own subfolder with a hub file plus focused sub-pages (e.g. `Amazon-S3/`, `Amazon-Redshift/`, `Amazon-DynamoDB/`); otherwise it's one flat `.md` file.
 - `02-Service-Comparisons-Tradeoffs/Domain-{1-4}-....md` — one file per domain holding cross-service comparison tables and "when to choose which" decision guides. This is not optional supplementary material — see House style below.
 - `04-Git-Notes/` — supplementary Git reference (basics to advanced), not an exam domain.
 - `05-Machine-Learning-and-GenAI/` — ML/GenAI reference (SageMaker, Bedrock, fine-tuning, RAG, vector stores, Amazon Quick/Kendra). **Not a separate exam domain, but genuinely tested** — the official exam guide (v1.2) weaves ML/GenAI into all 4 domains via 10 specific skill bullets: LLM integration for data processing (1.2.10, Domain 1); vector index types/vectorization, SageMaker Catalog, and ML Lineage Tracking (2.1.3, 2.1.8, 2.2.6, 2.4.4, 2.4.6 — Domain 2); SageMaker Unified Studio for data prep and SageMaker Data Wrangler (3.1.6, 3.2.2, Domain 3); SageMaker Unified Studio domains/units/projects and SageMaker Catalog access (4.1.7, 4.5.6, Domain 4). "Perform ML training and inferences" is explicitly **out of scope** — the exam tests *using* these artifacts inside a data pipeline, not building/training models. This folder goes deeper than the exam needs for genuine ML/GenAI background; see `Exam-Tips-and-Strategy.md` for the full skill-bullet map and `01-Topic-Notes/Domain-2-Data-Store-Management/Amazon-SageMaker-Catalog-and-Unified-Studio.md` for the domain/unit/project note specifically. Mirrors `04-Git-Notes/`'s structure: numbered topic files + a `README.md` index + a `*-Comparisons-Tradeoffs.md` file.
-- `Exam-Tips-and-Strategy.md` — root-level file covering exam mechanics, answering technique, and the official ML/GenAI skill-bullet map. Exam *technique*, not topic content — doesn't get README/INDEX checkbox treatment the way a service note does.
+- `Exam-Tips-and-Strategy.md` — covers exam mechanics, answering technique, and the official ML/GenAI skill-bullet map. Exam *technique*, not topic content — doesn't get README/INDEX checkbox treatment the way a service note does.
 - `README.md` — master checklist/progress tracker with a checkbox per service, nested per domain.
 - `INDEX.md` — pure navigation, listing **only files that actually have notes written** (no stubs), nested the same way as the folders.
+
+All paths below (`00-Core-Concepts/`, `01-Topic-Notes/...`, etc.) are relative to `Self-Made Notes/`, not the repo root.
 
 ## Keeping README.md and INDEX.md in sync
 
