@@ -34,6 +34,15 @@ GZIP
 COMPUPDATE ON;
 ```
 
+### COPY Performance Best Practices
+
+- Always use `COPY` for bulk loads, never row-by-row `INSERT` - row-by-row is "prohibitively slow" per AWS docs.
+- Split input into **multiple, evenly-sized compressed files**, ideally a multiple of the cluster's slice count - COPY loads all of them **in parallel across slices**. One giant file kills parallelism (only one slice can work on it).
+- Compress inputs (Gzip/lzop/bzip2) to cut transfer time, and let COPY auto-select compression encodings.
+- **Gotcha:** input must be UTF-8; `VARCHAR` lengths are measured in **bytes**, not characters - easy to trip up on multi-byte text (e.g. non-Latin scripts) if you size columns by character count.
+
+> **Exam tip:** loading one giant uncompressed CSV is slow regardless of cluster size, because only one slice can read it. Splitting the same data into many evenly-sized, compressed files (e.g. 100 x 5GB gzip instead of one 500GB file) lets every slice load in parallel - the single highest-leverage COPY performance fix.
+
 ## UNLOAD Command
 
 The reverse of COPY - **exports** data from a Redshift table into files in S3.
@@ -51,6 +60,34 @@ PARQUET;
 - **Auto-copy from Amazon S3** - automatically loads new files as they land in an S3 location, without a manually scheduled/triggered COPY job.
 - **Amazon Aurora zero-ETL integration** - auto-replicates data from Aurora straight into Redshift (see Zero-ETL below).
 - **Redshift Streaming Ingestion** - ingest directly from **Kinesis Data Streams** or **Amazon MSK**, without staging through S3 first.
+
+## Redshift Spectrum vs. Native Tables
+
+- **Native tables** - data lives on the cluster's own storage (local SSD cache on RA3/RG, backed by S3-managed storage beyond that) - fastest, since it's co-located with compute.
+- **Spectrum** - queries external tables sitting directly in S3 (via the Glue Data Catalog), executed on a **separate, dedicated Spectrum compute fleet**, not your cluster's own nodes - lets multiple clusters query the same S3 data without copying it in.
+
+> **Example:** 7 years of rarely-touched raw logs in S3 -> Spectrum external table, no need to load it in. Today's live transactional fact table hit constantly by dashboards -> native table.
+
+> **Exam tip:** Spectrum avoids duplicating/loading data and scales its compute independently of the cluster, but doesn't support `UPDATE` on external tables and is generally slower per-query than a well-distributed native table.
+
+### Spectrum Cross-Account Access to S3
+
+Spectrum queries S3 using the IAM role attached to the cluster - when that bucket lives in a **different AWS account**, AWS documents two valid patterns (confirmed via docs.aws.amazon.com/redshift/latest/dg/c-spectrum-iam-policies.html):
+
+1. **IAM role chaining** - the S3 account creates a role with S3 permissions on the bucket, trusting the Redshift cluster's own role to assume it. Both ARNs are passed comma-separated to `IAM_ROLE` in `CREATE EXTERNAL SCHEMA` (up to 10 chained roles).
+
+   ```sql
+   -- Cluster role MyRedshiftRole (Account A) assumes AcmeDataRole (Account B),
+   -- which actually has the S3 permissions:
+   CREATE EXTERNAL SCHEMA spectrum_schema
+   FROM DATA CATALOG
+   DATABASE 'spectrumdb'
+   IAM_ROLE 'arn:aws:iam::111111111111:role/MyRedshiftRole,arn:aws:iam::222222222222:role/AcmeDataRole';
+   ```
+
+2. **Direct bucket policy** - simpler: the S3 account's bucket policy names the Redshift cluster's existing IAM role ARN as principal, granting `s3:GetObject`/`s3:ListBucket` directly - no second role needed.
+
+> **Exam tip:** "create a role in the S3 account that the Redshift cluster's role can assume" -> role chaining. "Just grant Account A's existing role access via a bucket policy" -> direct bucket policy. Both are AWS-documented and valid; pick whichever the scenario actually describes - don't default to making the bucket public or relying on VPC endpoints/peering alone, since cross-account S3 access is a **permissions** problem, not a network-reachability one.
 
 ## Zero-ETL Integrations
 
@@ -150,3 +187,5 @@ SELECT count(*) FROM apg.lineitem;
 - [Amazon S3](../Amazon-S3/Amazon-S3.md)
 - [Amazon DynamoDB](../Amazon-DynamoDB/Amazon-DynamoDB.md)
 - [AWS Glue Data Catalog](../AWS-Glue-Data-Catalog.md)
+- [Data Modeling & Performance](Amazon-Redshift-Data-Modeling-and-Performance.md)
+- [Security & Operations](Amazon-Redshift-Security-and-Operations.md)

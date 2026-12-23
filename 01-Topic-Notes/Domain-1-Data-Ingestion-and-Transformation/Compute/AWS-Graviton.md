@@ -4,6 +4,9 @@
 
 - Amazon's own family of **ARM-based processors**, powering several EC2 instance types (and, by extension, several managed services built on EC2).
 - Headline benefit: **best price-performance** among EC2 options for workloads that support ARM.
+- AWS's current official claim: Graviton instances cost **up to 20% less** than comparable x86 instances and use **up to 60% less energy** (confirmed on aws.amazon.com/ec2/graviton).
+
+> **Correction:** a commonly-cited figure claims "Graviton2 gives up to 7x the performance of first-generation Graviton." This comes from AWS's original 2019 Graviton2 launch announcement, but that page now 404s and the claim could not be re-confirmed from AWS's current live Graviton page. Treat the **20% cost / 60% energy** figures above as the solid, currently-confirmed numbers to cite; treat "7x" as a historical claim, not something to quote confidently as current doc language.
 
 ## Recognizing a Graviton Instance
 

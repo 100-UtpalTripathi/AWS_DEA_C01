@@ -66,3 +66,4 @@ Interactive ad-hoc data exploration, dashboards and KPIs, analyzing/visualizing 
 - [Amazon Redshift](../../Domain-2-Data-Store-Management/Amazon-Redshift/Amazon-Redshift.md)
 - [AWS Glue](../../Domain-1-Data-Ingestion-and-Transformation/AWS-Glue/AWS-Glue.md)
 - [Amazon OpenSearch Service](../../Domain-2-Data-Store-Management/Amazon-OpenSearch-Service/Amazon-OpenSearch-Service.md)
+- [Amazon Quick and Kendra](../../../05-Machine-Learning-and-GenAI/07-Amazon-Quick-and-Kendra.md) - QuickSight's current home inside the Amazon Quick product, plus its ML-powered insights/anomaly-detection capability

@@ -131,9 +131,10 @@ Both speed up partition pruning on a heavily-partitioned table, but they work in
 | Need `MSCK REPAIR TABLE` / crawler reruns? | **No** - nothing to discover, paths are calculated | Yes - partitions still have to exist in the Catalog first |
 | Best fit | Partitions follow a **predictable pattern** (e.g. `dt=2024-01-01`, hourly/daily, sequential IDs) | Partitions are **arbitrary** - no predictable pattern, but the table still has many of them and filters need `=`, `>`, `>=`, `<` with `AND` |
 | Failure mode if misused | If most of the "projected" partition space is actually **empty**, performance gets **worse** - Athena still probes paths that hold no data | None special - just doesn't help if filters don't use the indexed columns |
+| Silent-failure gotcha | If the projection config's rules (range/enum/date pattern, format string) don't actually match the real S3 key layout, the query runs successfully but **silently returns zero rows** - there's no error, because as far as Athena's concerned it computed valid paths and found nothing there | N/A - a Catalog-registered partition that doesn't match a filter just isn't scanned, it doesn't masquerade as "query ran fine, zero results" |
 | Mechanism | Table property rules (`projection.enabled`, `projection.<col>.type`, etc.) - Glue Data Catalog metadata for that partition column is **ignored** entirely | `CreatePartitionIndex` API / console action on an existing cataloged table |
 
-> **Exam tip:** "partitions follow a predictable date/range/enum pattern and crawling is slow or unnecessary" -> **Partition Projection**. "partitions are legacy/arbitrary, still cataloged normally, but queries over thousands of partitions are slow" -> **Glue Partition Index**. Don't pick Partition Projection for a sparse, irregular partition space - that's the scenario where it backfires.
+> **Exam tip:** "partitions follow a predictable date/range/enum pattern and crawling is slow or unnecessary" -> **Partition Projection**. "partitions are legacy/arbitrary, still cataloged normally, but queries over thousands of partitions are slow" -> **Glue Partition Index**. Don't pick Partition Projection for a sparse, irregular partition space - that's the scenario where it backfires. "a Partition Projection query runs with no error but returns zero rows" -> check the projection rule's pattern/format against the actual S3 key layout - a mismatch fails silently, not loudly.
 
 ## CREATE TABLE AS SELECT (CTAS)
 
@@ -152,6 +153,14 @@ AS SELECT * FROM old_table;
 ```
 
 > **Exam tip:** "convert existing S3 data from CSV/JSON into Parquet/ORC to cut Athena cost, without standing up a separate ETL job" -> **CTAS**.
+
+### CTAS Gotchas (confirmed via docs.aws.amazon.com/athena/latest/ug/considerations-ctas.html)
+
+- **100-partition limit per CTAS statement** - a single CTAS can create **at most 100 partitions** in the destination table. Need more than that from one query -> split the work into multiple CTAS statements (e.g. by a date range), or use `INSERT INTO` to add partitions incrementally after the initial CTAS.
+- **The destination `external_location` must be an empty S3 prefix** - CTAS refuses to write into a prefix that already has objects in it, to avoid silently mixing old and new data.
+- **`ORDER BY` in the `SELECT` is ignored** for the final output - CTAS does not guarantee any row order in the resulting table/files; don't rely on a CTAS's `ORDER BY` to produce a sorted destination table.
+
+> **Exam tip:** a CTAS that errors out on "too many partitions," or a CTAS pointed at a non-empty `external_location`, or a question implying CTAS output is pre-sorted -> these are the three standard CTAS traps: the **100-partition cap**, the **empty-prefix requirement**, and **`ORDER BY` not being honored** in the output.
 
 ### CTAS ... WITH NO DATA
 
@@ -203,3 +212,5 @@ WITH NO DATA;
 - [Amazon Redshift](../../Domain-2-Data-Store-Management/Amazon-Redshift/Amazon-Redshift.md)
 - [CloudWatch Logs](../Amazon-CloudWatch/Amazon-CloudWatch-Logs.md)
 - [AWS CloudTrail](../AWS-CloudTrail.md)
+- [Amazon SageMaker Fundamentals](../../../05-Machine-Learning-and-GenAI/01-Amazon-SageMaker-Fundamentals.md) - SageMaker Feature Store's Offline Store is S3-backed and auto-cataloged in Glue, so it's directly queryable from Athena
+- [SQL Joins and Query Patterns](../../../00-Core-Concepts/SQL-Joins-and-Query-Patterns.md) - join order, anti-joins, and window-function patterns that apply directly to Athena's Presto/Trino SQL dialect

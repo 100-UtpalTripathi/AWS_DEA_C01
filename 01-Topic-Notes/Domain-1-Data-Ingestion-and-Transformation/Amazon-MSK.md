@@ -57,6 +57,12 @@ Consumers (your code: EMR, S3, SageMaker, Kinesis, RDS, etc.)
 MSK Cluster --(pull topic data)--> MSK Connect Workers (with S3 Kafka Connector) --(write)--> Amazon S3
 ```
 
+### MSK Connect vs. Kinesis "Connectors"
+
+**Kinesis Data Streams has no equivalent plugin ecosystem.** Its "connectors" are really **KCL-based consumer apps you write yourself**, a Lambda trigger on the stream, or routing through Kinesis Data Analytics/Managed Service for Apache Flink.
+
+> **Exam tip:** migrating an existing on-prem Kafka pipeline that already uses a Kafka Connect connector (e.g. a Debezium CDC source) -> **MSK Connect** keeps that exact connector running, unmodified. A pipeline not built around Kafka Connect at all -> a Lambda trigger or KCL consumer on KDS is the natural fit instead - there's no "Kinesis Connect" to reach for.
+
 ## MSK Serverless
 
 - Run Kafka on MSK **without managing capacity** - MSK auto-provisions and scales compute and storage.

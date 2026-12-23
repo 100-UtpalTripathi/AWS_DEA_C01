@@ -14,6 +14,17 @@ EC2 underlies much of AWS's big-data compute - most notably, **EMR clusters are 
 
 > **Exam tip:** "ML training job, can tolerate being interrupted and restarted, cost is the priority" -> **Spot** (with checkpointing). "Database or cluster that runs 24/7 for the foreseeable future" -> **Reserved**. "Unpredictable or short-term workload" -> **On-Demand**.
 
+## Instance Type Naming Convention
+
+An instance type name decodes as `[family][generation][options].[size]` - recognizing it quickly is a common exam shortcut.
+
+- **Family letter** -> `c` = compute optimized, `m` = general purpose, `r` = memory optimized, `p` = GPU accelerated.
+- **Generation number** -> e.g. the `6` in `c6g` - just the version of that family.
+- **Options letters (3rd position)** -> `g` = AWS Graviton (ARM), `a` = AMD (no letter = Intel, the default), `n` = network **and EBS** optimized, `d` = instance store volumes included.
+- **Size** -> `large`, `xlarge`, `2xlarge`, etc.
+
+> **Exam tip:** "compute-intensive + cost-effective data preprocessing (preparing data for ML)" -> **c6g.2xlarge** - `c` (compute-optimized, matches the CPU-bound bottleneck) + `g` (Graviton, matches the cost goal). Wrong-family distractors to rule out: `m5.large` (general purpose, not specialized for a compute-heavy bottleneck, no Graviton edge), `p3.2xlarge` (GPU-accelerated, built for training/GPU-bound work - costs far more, fails "cost-effective" for a non-GPU workload), `r5a.large` (memory-optimized, fits a RAM-bound workload not a compute-bound one; AMD, not Graviton). See [AWS Graviton](AWS-Graviton.md) for the processor-suffix tradeoff in more depth.
+
 ## Auto Scaling for Data Workloads
 
 - Leveraged directly by **EMR** to grow/shrink a cluster with demand.

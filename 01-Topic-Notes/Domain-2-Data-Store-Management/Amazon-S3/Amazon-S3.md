@@ -89,6 +89,23 @@ Every object has:
 
 > **Exam tip:** advanced filtering (object size/metadata) or more than SNS/SQS/Lambda as a destination -> the answer is **S3 + EventBridge**.
 
+## S3 Object Lambda: Transform Data On Retrieval
+
+- Runs a Lambda function on **GET, LIST, or HEAD** requests to transform data *as it's returned*, via an **Object Lambda Access Point** sitting in front of a normal S3 Access Point. AWS's own framing: it "reduces the need" (not "eliminates the need") to store derivative copies of the same object.
+- Classic use case: resize an image on-the-fly as it's retrieved, with no stored duplicate versions - attach a Lambda function to an Object Lambda Access Point and it transforms each object in-flight on GET.
+
+> **Correction:** as of **Nov 7, 2025**, S3 Object Lambda is available only to **existing customers and select AWS Partners**, not new customers - worth knowing as a live-exam nuance if a scenario implies a brand-new account adopting it today.
+
+**vs. other transform-shaped services** (a recurring distractor cluster):
+
+| Service | What it actually does | Why it's the wrong fit here |
+|---|---|---|
+| **Lambda@Edge** | Runs at CloudFront edge locations, for any CloudFront viewer/origin request-response event | Not S3-integrated - no native "transform this S3 object on retrieval" hook |
+| **Elastic Transcoder** | Batch media transcoding (pre-convert a whole library) | Offline/batch, not per-request real-time transformation |
+| **AWS Step Functions** | Orchestrates multi-step workflows across services | Doesn't itself modify S3 object data on retrieval |
+
+> **Exam tip (memorize):** "modify/resize/redact data *as it's returned* from an S3 GET, no extra stored copies" -> **S3 Object Lambda**. Mnemonic: Object Lambda = Lambda **on an S3 request**; Lambda@Edge = Lambda **on a CloudFront request**. Elastic Transcoder is batch/offline, not per-request. New customers can no longer adopt S3 Object Lambda (Nov 2025+).
+
 ## Exam Tips / Gotchas
 
 - File > 5GB -> multi-part upload is **mandatory** (recommended already above 100MB).
@@ -97,6 +114,7 @@ Every object has:
 - Need a SQL subset of **one** object's columns/rows, no catalog -> **S3 Select**. Need SQL across a whole cataloged dataset -> **Athena**.
 - Need advanced event filtering or more than SNS/SQS/Lambda -> **S3 + EventBridge**.
 - S3 event destinations need a resource policy allowing `s3.amazonaws.com` (with `aws:SourceArn`), or notifications silently fail.
+- Transform data as it's returned from a GET, no duplicate copies -> **S3 Object Lambda** (new-customer access restricted since Nov 2025).
 
 ## Related Services
 

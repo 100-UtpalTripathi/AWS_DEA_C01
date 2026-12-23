@@ -113,6 +113,28 @@ EC2 Instance --(assumes)--> IAM Role --(grants)--> Access to AWS services
 
 > **Exam tip:** "an EC2 instance/Lambda function needs to call other AWS APIs" -> attach an **IAM Role**, never hardcode long-lived access keys into the instance/function.
 
+## IAM Policy Types
+
+Four distinct policy mechanisms, each answering a different question about access - knowing which one a scenario is actually describing is the fastest way to the right answer.
+
+| Type | Attached to | Question it answers | Can it grant access by itself? |
+|---|---|---|---|
+| **Identity-based policy** | User, group, or role | "What can this identity do?" | Yes |
+| **Resource-based policy** | A resource itself (S3 bucket policy, KMS key policy, Kinesis stream resource policy, Lambda resource policy, ...) | "Who can access this specific resource?" | Yes - no role assumption needed, the external principal can act "as itself" |
+| **Permissions boundary** | A user or role, as a second policy alongside its identity-based policies | "What's the *maximum* this identity could ever be granted?" | **No** - it only caps; an action must be allowed by *both* the identity-based policy and the permissions boundary |
+| **Service Control Policy (SCP)** | An OU or account, via AWS Organizations | "What's the maximum any identity in this account/OU could ever be granted?" | **No** - same ceiling-only behavior as a permissions boundary, just at the org level. Full detail in [AWS Organizations](AWS-Organizations.md) |
+
+> **Exam tip:** permissions boundaries and SCPs are both **ceilings, never grants** - an Allow inside either one does nothing on its own; it only clears the way for a separate identity-based (or resource-based) Allow to actually take effect. If a question describes an admin who *can't* loosen some restriction no matter what IAM policy they attach, that's the signature of a permissions boundary (account-level: one user/role) or an SCP (org-level: every account in scope).
+
+### Trust Policy vs. Permissions Policy
+
+A recurring two-piece pattern anywhere a role gets assumed - EKS pods via IRSA, Redshift Spectrum cross-account role chaining, API Gateway calling another AWS service directly, a cross-account producer writing to someone else's Kinesis stream (worked examples for each live in their own service notes, cross-linked below):
+
+- **Trust policy** (lives on the role being assumed) -> defines **who is allowed to assume this role**. By itself it grants zero access to any resource.
+- **Permissions policy** (also attached to the role) -> defines **what the role can actually do** once assumed.
+
+> **Exam tip:** a trust policy alone never grants access to anything - it only controls who can *become* that identity. Don't mistake "Account B has a trust policy allowing Account A to assume this role" for "Account A can already call the API" - the permissions policy still has to allow the specific action.
+
 ## Exam Tips / Gotchas
 
 - Groups can **only** contain users - there's no such thing as a group of groups in IAM.

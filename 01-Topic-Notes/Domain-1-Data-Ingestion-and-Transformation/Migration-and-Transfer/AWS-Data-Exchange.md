@@ -16,6 +16,29 @@
 AWS Data Exchange --(subscribe + API load)--> Amazon S3 --> Amazon SageMaker / Athena / etc.
 ```
 
+## Subscriptions, Entitlements, and Revisions
+
+- A **product** is the unit you subscribe to; each product is made of **data sets**, and each data set is made of **revisions** (immutable, timestamped snapshots of that data set's assets/files).
+- Subscribing to a product grants an **entitlement** - the right to access that product's current and future revisions for the subscription's duration.
+- When a provider **publishes a new revision** (or adds a new data set to a product you're subscribed to), AWS Data Exchange emits an **EventBridge event** - `Revision Published To Data Set` - to every subscriber with an active entitlement. This is how a subscriber finds out new data has landed, without polling.
+- **Auto-export to S3**: configure a subscription to automatically copy every newly published revision's assets straight into an **S3 bucket of your choice**, no manual export step and no custom polling/download logic needed.
+  - Requires the target bucket to have a **bucket policy permitting AWS Data Exchange to write to it**, and **Requester Pays must be disabled** on the bucket.
+  - If the bucket uses **SSE-KMS**, the principal configuring the auto-export job needs `kms:CreateGrant` on the key.
+  - Default S3 object key pattern: `{Revision.CreatedAt}/{Asset.Name}`.
+  - Emits its own EventBridge events - `Auto-export Job Completed` / `Auto-export Job Failed` - published on a best-effort basis, so pair them with a periodic reconciliation check rather than treating "no failure event" as a hard guarantee of success.
+
+```
+Provider publishes a new revision
+        |
+        v
+EventBridge: "Revision Published To Data Set"  -->  (optional) auto-export job --> S3 bucket
+                                                            |
+                                                            v
+                                            EventBridge: "Auto-export Job Completed/Failed"
+```
+
+> **Exam tip:** "automatically land new third-party data in S3 the moment a provider publishes it, no manual subscribe-and-download" -> **AWS Data Exchange auto-export**, triggered off `Revision Published To Data Set`. If a scenario instead needs your own code to react to a new revision (e.g. kick off a Glue job), subscribe to the **EventBridge event directly** rather than relying on auto-export's S3-only delivery.
+
 ## Other Data Exchange Products
 
 **AWS Data Exchange for Redshift:**
@@ -39,3 +62,5 @@ AWS Data Exchange --(subscribe + API load)--> Amazon S3 --> Amazon SageMaker / A
 
 - [Amazon S3](../../Domain-2-Data-Store-Management/Amazon-S3/Amazon-S3.md)
 - [Amazon Redshift](../../Domain-2-Data-Store-Management/Amazon-Redshift/Amazon-Redshift.md)
+- [Amazon EventBridge](../Amazon-EventBridge.md)
+- [Amazon AppFlow](../Amazon-AppFlow.md) - another no-code way to land external data in AWS, but from named SaaS apps rather than a data marketplace

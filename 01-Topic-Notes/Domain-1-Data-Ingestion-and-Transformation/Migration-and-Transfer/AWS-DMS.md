@@ -78,4 +78,5 @@ DMS first copies all existing data (**full load**), then continuously streams on
 
 - [AWS Schema Conversion Tool (SCT)](AWS-Schema-Conversion-Tool-SCT.md)
 - [AWS Application Migration Service (MGN)](AWS-Application-Migration-Service-MGN.md)
+- [AWS DataSync](AWS-DataSync.md) - the equivalent tool when it's files/objects moving, not database rows
 - [Amazon Redshift](../../Domain-2-Data-Store-Management/Amazon-Redshift/Amazon-Redshift.md)

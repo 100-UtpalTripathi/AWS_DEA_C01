@@ -1,6 +1,8 @@
 # AWS DEA Study Notes — Master Index
 
-A single linear path for revision: read top to bottom. Core concepts first, then each exam domain in official order (services, immediately followed by that domain's comparisons and practice questions), then supplementary material. Only files with actual notes written are listed — for the full checklist including topics not yet covered, see [README.md](README.md).
+A single linear path for revision: read top to bottom. Core concepts first, then each exam domain in official order (services, immediately followed by that domain's comparisons), then Git Notes and Machine Learning & Generative AI. Only files with actual notes written are listed — for the full checklist including topics not yet covered, see [README.md](README.md).
+
+**Read first:** [Exam-Tips-and-Strategy.md](Exam-Tips-and-Strategy.md) — exam mechanics, the answering technique, words to watch for, and the official ML/GenAI skill-bullet map, before diving into topic notes.
 
 ---
 
@@ -15,6 +17,7 @@ Cross-cutting ideas that apply across every domain — read these first.
 - [Data Residency and Compliance](00-Core-Concepts/Data-Residency-and-Compliance.md)
 - [AWS Well-Architected Framework](00-Core-Concepts/AWS-Well-Architected-Framework.md)
 - [Accessing AWS](00-Core-Concepts/Accessing-AWS.md) — Console, CLI, SDK, access keys
+- [SQL Joins and Query Patterns](00-Core-Concepts/SQL-Joins-and-Query-Patterns.md)
 
 ---
 
@@ -56,11 +59,13 @@ Cross-cutting ideas that apply across every domain — read these first.
   - [AWS Database Migration Service (DMS)](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-DMS.md)
   - [AWS Schema Conversion Tool (SCT)](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Schema-Conversion-Tool-SCT.md)
   - [AWS DataSync](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-DataSync.md)
+  - [AWS Storage Gateway](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Storage-Gateway.md)
+  - [AWS Direct Connect](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Direct-Connect.md)
   - [AWS Snowball Family](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Snowball-Family.md)
   - [AWS Data Exchange](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Data-Exchange.md)
   - [AWS Transfer Family](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Transfer-Family.md)
 
-**Domain 1 next steps:** [Comparisons & Tradeoffs](02-Service-Comparisons-Tradeoffs/Domain-1-Data-Ingestion-and-Transformation.md) (Migration services; ECS vs EKS vs Fargate vs Batch; Glue vs EMR; where to run Spark; Kinesis vs Firehose vs Data Analytics vs MSK; where to transform a stream in flight; Parquet/ORC conversion; AppFlow vs Glue vs Migration services) · [Practice Questions](03-Practice-Questions-and-Doubts/Domain-1-Data-Ingestion-and-Transformation/questions.md) · [Doubts](03-Practice-Questions-and-Doubts/Domain-1-Data-Ingestion-and-Transformation/doubts.md)
+**Domain 1 next steps:** [Comparisons & Tradeoffs](02-Service-Comparisons-Tradeoffs/Domain-1-Data-Ingestion-and-Transformation.md) (Migration services incl. DataSync vs Storage Gateway vs Direct Connect vs Snowball; ECS vs EKS vs Fargate vs Batch; Glue vs EMR; where to run Spark; Kinesis vs Firehose vs Data Analytics vs MSK; where to transform a stream in flight; Parquet/ORC conversion; AppFlow vs Glue vs Migration services)
 
 ---
 
@@ -70,6 +75,7 @@ Cross-cutting ideas that apply across every domain — read these first.
 - [AWS Lake Formation](01-Topic-Notes/Domain-2-Data-Store-Management/AWS-Lake-Formation.md)
 - [Amazon DataZone](01-Topic-Notes/Domain-2-Data-Store-Management/Amazon-DataZone.md)
 - [AWS Glue Data Catalog](01-Topic-Notes/Domain-2-Data-Store-Management/AWS-Glue-Data-Catalog.md)
+- [Amazon SageMaker Catalog and Unified Studio](01-Topic-Notes/Domain-2-Data-Store-Management/Amazon-SageMaker-Catalog-and-Unified-Studio.md)
 - [Amazon Aurora](01-Topic-Notes/Domain-2-Data-Store-Management/Amazon-Aurora.md)
 - [Amazon RDS](01-Topic-Notes/Domain-2-Data-Store-Management/Amazon-RDS.md)
 - **Amazon DynamoDB** — [hub](01-Topic-Notes/Domain-2-Data-Store-Management/Amazon-DynamoDB/Amazon-DynamoDB.md)
@@ -102,7 +108,7 @@ Cross-cutting ideas that apply across every domain — read these first.
 - [Amazon Neptune](01-Topic-Notes/Domain-2-Data-Store-Management/Amazon-Neptune.md)
 - [Amazon Timestream](01-Topic-Notes/Domain-2-Data-Store-Management/Amazon-Timestream.md)
 
-**Domain 2 next steps:** [Comparisons & Tradeoffs](02-Service-Comparisons-Tradeoffs/Domain-2-Data-Store-Management.md) (S3 vs EBS vs EFS vs Instance Store; DynamoDB vs RDS; RDS vs Aurora; purpose-built databases; Redshift vs Athena vs EMR vs RDS/Aurora; Glue vs Lake Formation; DataZone vs Lake Formation; Iceberg vs Hudi; OpenSearch Managed vs Serverless) · [Practice Questions](03-Practice-Questions-and-Doubts/Domain-2-Data-Store-Management/questions.md) · [Doubts](03-Practice-Questions-and-Doubts/Domain-2-Data-Store-Management/doubts.md)
+**Domain 2 next steps:** [Comparisons & Tradeoffs](02-Service-Comparisons-Tradeoffs/Domain-2-Data-Store-Management.md) (S3 vs EBS vs EFS vs Instance Store; DynamoDB vs RDS; RDS vs Aurora; purpose-built databases; Redshift vs Athena vs EMR vs RDS/Aurora; Glue vs Lake Formation; DataZone vs Lake Formation; Iceberg vs Hudi; OpenSearch Managed vs Serverless)
 
 ---
 
@@ -129,7 +135,7 @@ Cross-cutting ideas that apply across every domain — read these first.
 - [AWS Glue Workflows and Triggers](01-Topic-Notes/Domain-3-Data-Operations-and-Support/AWS-Glue-Workflows-and-Triggers.md)
 - [Amazon SNS & SQS](01-Topic-Notes/Domain-3-Data-Operations-and-Support/Amazon-SNS-SQS.md)
 
-**Domain 3 next steps:** [Comparisons & Tradeoffs](02-Service-Comparisons-Tradeoffs/Domain-3-Data-Operations-and-Support.md) (Athena vs QuickSight vs Glue; Partition Projection vs Glue Partition Index; OpenSearch vs Athena; QuickSight vs OpenSearch Dashboards vs Grafana; Kinesis vs SQS vs SNS; SNS vs EventBridge; orchestration options; CloudWatch vs CloudTrail vs Config; Athena vs CloudWatch Logs Insights; CDK vs SAM vs CloudFormation; Budgets vs Cost Explorer; Trusted Advisor vs Budgets vs Config) · [Practice Questions](03-Practice-Questions-and-Doubts/Domain-3-Data-Operations-and-Support/questions.md) · [Doubts](03-Practice-Questions-and-Doubts/Domain-3-Data-Operations-and-Support/doubts.md)
+**Domain 3 next steps:** [Comparisons & Tradeoffs](02-Service-Comparisons-Tradeoffs/Domain-3-Data-Operations-and-Support.md) (Athena vs QuickSight vs Glue; Partition Projection vs Glue Partition Index; OpenSearch vs Athena; QuickSight vs OpenSearch Dashboards vs Grafana; Kinesis vs SQS vs SNS; SNS vs EventBridge; orchestration options; CloudWatch vs CloudTrail vs Config; Athena vs CloudWatch Logs Insights; CDK vs SAM vs CloudFormation; Budgets vs Cost Explorer; Trusted Advisor vs Budgets vs Config)
 
 ---
 
@@ -151,13 +157,13 @@ Cross-cutting ideas that apply across every domain — read these first.
 - [AWS WAF](01-Topic-Notes/Domain-4-Data-Security-and-Governance/AWS-WAF.md)
 - [AWS Shield](01-Topic-Notes/Domain-4-Data-Security-and-Governance/AWS-Shield.md)
 
-**Domain 4 next steps:** [Comparisons & Tradeoffs](02-Service-Comparisons-Tradeoffs/Domain-4-Data-Security-and-Governance.md) (IAM on Glue Catalog vs Lake Formation; PII discovery & masking across 4 services; WAF vs Shield; Secrets Manager vs IAM DB auth; SSM Parameter Store vs Secrets Manager; VPC Endpoints Gateway vs Interface; SSE options across services; NACL vs Security Groups; VPC Peering vs PrivateLink vs VPC Endpoints; Site-to-Site VPN vs Direct Connect; CloudFront vs S3 Cross-Region Replication; SCPs vs plain IAM) · [Practice Questions](03-Practice-Questions-and-Doubts/Domain-4-Data-Security-and-Governance/questions.md) · [Doubts](03-Practice-Questions-and-Doubts/Domain-4-Data-Security-and-Governance/doubts.md)
+**Domain 4 next steps:** [Comparisons & Tradeoffs](02-Service-Comparisons-Tradeoffs/Domain-4-Data-Security-and-Governance.md) (IAM on Glue Catalog vs Lake Formation; GuardDuty vs Inspector vs Macie vs Security Hub vs IAM Access Analyzer; PII discovery & masking across 4 services; WAF vs Shield; Secrets Manager vs IAM DB auth; SSM Parameter Store vs Secrets Manager; VPC Endpoints Gateway vs Interface; SSE options across services; NACL vs Security Groups; VPC Peering vs PrivateLink vs VPC Endpoints; Site-to-Site VPN vs Direct Connect; CloudFront vs S3 Cross-Region Replication; SCPs vs plain IAM)
 
 ---
 
-## Supplementary (not DEA-C01 exam domains)
+## Git Notes
 
-### Git Notes
+Supplementary reference, not a DEA-C01 exam domain — practical Git skills for working with CodeCommit/CI-CD pipelines and version-controlled ETL code.
 
 - [Index](04-Git-Notes/README.md)
   - [Git Basics](04-Git-Notes/01-Git-Basics.md)
@@ -167,7 +173,11 @@ Cross-cutting ideas that apply across every domain — read these first.
   - [Git Maintenance and Recovery](04-Git-Notes/05-Git-Maintenance-and-Recovery.md)
   - [Git Command Comparisons & Tradeoffs](04-Git-Notes/Git-Command-Comparisons-Tradeoffs.md)
 
-### Machine Learning & Generative AI on AWS
+---
+
+## Machine Learning & Generative AI on AWS
+
+Not a separate exam domain, but genuinely tested — woven into Domains 1-4 via 10 specific skill bullets (SageMaker Catalog, SageMaker Unified Studio domains/units/projects, ML Lineage Tracking, Data Wrangler, vector index types, Bedrock knowledge-base vectorization, LLM integration). See [Exam-Tips-and-Strategy.md](Exam-Tips-and-Strategy.md) for the full map. This folder goes deeper than the exam needs for genuine background — the mapped pieces are the priority, the rest is bonus depth.
 
 - [Index](05-Machine-Learning-and-GenAI/README.md)
   - [Amazon SageMaker Fundamentals](05-Machine-Learning-and-GenAI/01-Amazon-SageMaker-Fundamentals.md)

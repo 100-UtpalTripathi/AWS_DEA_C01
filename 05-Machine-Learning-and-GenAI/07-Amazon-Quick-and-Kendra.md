@@ -86,6 +86,18 @@ Three services that all answer "let users ask questions over our documents," at 
 
 > **Exam tip:** "need a fully turnkey, multi-source employee assistant with built-in BI, automation, and access control" -> **Amazon Quick**. "building a custom RAG application and need full control over the retrieval pipeline" -> **Bedrock Knowledge Bases** (see [Retrieval Augmented Generation](05-Retrieval-Augmented-Generation.md)). "a scenario describes an existing Kendra deployment" -> know its ML-powered search/incremental-learning story, but recognize it's **not the answer for a new design**.
 
+## Amazon Q Business vs. Amazon Q Developer vs. Amazon Q in QuickSight - a Three-Way Naming Split
+
+Exam material (and real AWS product history) can reference "Amazon Q" under three different, **not interchangeable**, product names:
+
+| Product | What it actually is | Current status in this vault |
+|---|---|---|
+| **Amazon Q Business** | The general-purpose employee assistant (search, research, automation, BI, app-building) | Renamed through this exact chain -> now **Amazon Quick**, covered throughout this note |
+| **Amazon Q Developer** | A **separate**, developer/IDE-facing coding assistant (code suggestions, chat-in-IDE, troubleshooting AWS resources) - not part of the Amazon Quick rebrand lineage at all | Still its own distinct product; not covered in depth in this vault since it's a coding-assistant tool, not a data-engineering service |
+| **Amazon Q in QuickSight** | The BI-specific natural-language capability that became **"Quick Sight"** inside Amazon Quick | Same lineage as Amazon Q Business/Amazon Quick - see the naming-history callout above |
+
+> **Exam tip:** don't assume every "Amazon Q ___" name is the same product under a different label - **Amazon Q Developer** is a genuinely separate coding-assistant product, while **Amazon Q Business** and **Amazon Q in QuickSight** both collapsed into today's **Amazon Quick** / **Quick Sight**.
+
 ## Exam Tips / Gotchas
 
 - **Amazon Quick is the current name** for what was QuickSight Q -> Amazon Q in QuickSight -> Amazon Quick Suite - older exam material or documentation may use any of those earlier names for the same lineage.

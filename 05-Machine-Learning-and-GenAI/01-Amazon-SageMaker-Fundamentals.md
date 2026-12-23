@@ -74,6 +74,7 @@ Data Ingestion (streaming or batch)
 
 ## Exam Tips / Gotchas
 
+- **The official DEA-C01 exam guide explicitly keeps "perform ML training and inferences" out of scope.** Feature Store, Data Wrangler, and SageMaker Catalog/Unified Studio show up because the exam tests *using* these artifacts inside a data pipeline (serving/storing/cataloging features and data) - not the mechanics of training or tuning a model. Don't over-invest in SageMaker training internals for this exam; the data-engineering-adjacent pieces (Feature Store, Data Wrangler, lineage, catalogs) are the actual testable surface.
 - Feature Store is an **organizer and server** for features you've already built - it doesn't do feature engineering itself.
 - **Online Store = low-latency inference. Offline Store = S3-backed batch training data, auto-cataloged in Glue.** This split mirrors the broader "hot path vs. batch path" pattern seen elsewhere in this vault (e.g. Kinesis Data Streams vs. Firehose).
 - Lineage Tracking's **Association types** (`ContributedTo`, `DerivedFrom`, `Produced`, etc.) describe *how* two entities relate, not just *that* they relate - useful for precisely answering "what fed into this model" questions.

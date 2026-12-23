@@ -32,6 +32,20 @@ See also: [AWS Lake Formation (Security & Governance)](../01-Topic-Notes/Domain-
 
 See also: [Amazon Macie](../01-Topic-Notes/Domain-4-Data-Security-and-Governance/Amazon-Macie.md), [AWS Glue Studio and Data Quality](../01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/AWS-Glue/AWS-Glue-Studio-and-Data-Quality.md#detect-pii-transform), [AWS Glue DataBrew](../01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/AWS-Glue-DataBrew.md), [Amazon S3 - Security & Encryption](../01-Topic-Notes/Domain-2-Data-Store-Management/Amazon-S3/Amazon-S3-Security-and-Encryption.md#s3-object-lambda).
 
+## Macie vs. GuardDuty vs. Inspector vs. Security Hub vs. IAM Access Analyzer
+
+Five services that all "find security problems," but each owns a different slice - full detail in [Amazon Macie](../01-Topic-Notes/Domain-4-Data-Security-and-Governance/Amazon-Macie.md#macie-vs-guardduty-vs-inspector-vs-security-hub-vs-iam-access-analyzer).
+
+| Criteria | Macie | GuardDuty | Inspector | Security Hub | IAM Access Analyzer |
+|---|---|---|---|---|---|
+| Watches | S3 object **contents** | Account activity logs (CloudTrail, VPC Flow Logs, DNS, EKS audit) | Vulnerabilities on EC2 / ECR / Lambda | Findings from other tools (aggregator) | Resource policies (S3, KMS, IAM, Lambda, SQS, Secrets Manager) |
+| Finds | PII / sensitive data + risky bucket posture | Active threats: compromised creds, crypto-mining, anomalous API calls | Known CVEs, network-reachability issues | Centralized, normalized view + compliance checks (CIS, PCI-DSS) | Unintended **external** access grants |
+| Best for | "Discover PII already sitting in S3" | "Detect an active compromise/threat" | "Is this fleet/image running vulnerable software?" | "One dashboard for every finding" | "Did we leak access outside our account/org?" |
+
+> **Exam tip:** content-level sensitive data -> **Macie**. Active threat/anomaly -> **GuardDuty**. Known vulnerability in running software -> **Inspector**. Central aggregation, no new detection -> **Security Hub**. Unintended external exposure via a resource policy -> **IAM Access Analyzer**.
+
+See also: [Amazon Macie](../01-Topic-Notes/Domain-4-Data-Security-and-Governance/Amazon-Macie.md), [AWS IAM](../01-Topic-Notes/Domain-4-Data-Security-and-Governance/AWS-IAM.md).
+
 ## AWS WAF vs. AWS Shield - Layered Network/Application Protection
 
 Genuinely complementary rather than competing - full detail lives in [AWS WAF - AWS WAF vs. AWS Shield](../01-Topic-Notes/Domain-4-Data-Security-and-Governance/AWS-WAF.md#aws-waf-vs-aws-shield---layered-protection).

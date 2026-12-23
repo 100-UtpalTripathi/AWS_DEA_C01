@@ -63,6 +63,7 @@ A cross-family cluster: all of these answer "bring data from somewhere else into
 ## Related
 
 - [Migration & Transfer Services](Migration-and-Transfer/README.md)
+- [AWS Data Exchange](Migration-and-Transfer/AWS-Data-Exchange.md) - another no-code way to bring external data into AWS, but from a data marketplace/provider rather than a named SaaS app
 - [AWS Glue](AWS-Glue/AWS-Glue.md)
 - [Amazon EventBridge](Amazon-EventBridge.md)
 - [AWS Glue Data Catalog](../Domain-2-Data-Store-Management/AWS-Glue-Data-Catalog.md)

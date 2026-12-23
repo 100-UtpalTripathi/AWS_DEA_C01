@@ -4,6 +4,8 @@
 
 > **Service discontinuation notice (verified against AWS's current announcement):** AWS will **discontinue support for AWS Snowball devices in all commercial Regions on December 31, 2026** (GovCloud and ADC Region customers with active jobs are excluded). After that date, the Snow Console and Snowball resources become inaccessible. This is directly relevant *right now* - the service may still appear on current exam versions, but treat it as being actively sunset for any real-world "what should we design going forward" discussion.
 
+> **Correction - end of sale for new customers, confirmed 2026-12-22:** effective **November 7, 2025**, Snowball Edge devices are **end of sale** - "AWS will no longer offer any AWS Snow Family devices for new customers to order." AWS's current guidance: **AWS DataSync** for online transfers, the new **AWS Data Transfer Terminal** for secure physical transfers, or **AWS Partner solutions** (AWS Marketplace) for other offline needs; **AWS Outposts** for edge compute. Existing Snowball customers are unaffected for now. The underlying exam reasoning about *when* physical transport beats an online transfer is still valid - "configure a Snowball device" is just no longer something a new customer could actually do; AWS's current answer for that same need is **AWS Data Transfer Terminal**.
+
 ## Overview
 
 - Highly secure, portable, **physical devices** used to collect and process data at the edge, and physically ship data into (or out of) AWS.
@@ -53,4 +55,6 @@ With Snowball:         client --(10 Gbit/s LAN)--> Snowball --(ship)--> S3 bucke
 ## Related
 
 - [AWS DataSync](AWS-DataSync.md)
+- [AWS Storage Gateway](AWS-Storage-Gateway.md)
+- [AWS Direct Connect](AWS-Direct-Connect.md)
 - [Amazon S3](../../Domain-2-Data-Store-Management/Amazon-S3/Amazon-S3.md)

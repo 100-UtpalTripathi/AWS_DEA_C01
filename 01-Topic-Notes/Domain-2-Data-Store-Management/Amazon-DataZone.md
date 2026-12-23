@@ -63,3 +63,4 @@ Both show up in "how do I govern a data lake" scenarios, but they solve differen
 - [AWS Lake Formation (Security & Governance)](../Domain-4-Data-Security-and-Governance/AWS-Lake-Formation-Security.md)
 - [AWS Glue Data Catalog](AWS-Glue-Data-Catalog.md)
 - [AWS Glue](../Domain-1-Data-Ingestion-and-Transformation/AWS-Glue/AWS-Glue.md)
+- [Amazon SageMaker Catalog and Unified Studio](Amazon-SageMaker-Catalog-and-Unified-Studio.md) - Unified Studio's console and API run on DataZone underneath

@@ -23,6 +23,32 @@
 ```
 *Example recipe step: convert selected columns into key-value pairs.*
 
+## Purpose-Built Recipe Steps (Don't DIY It)
+
+DataBrew ships **specialized recipe steps** for recognizable data types, instead of forcing you to hand-roll the same result from generic string functions (regex, find-replace, split, concat). When a question describes cleaning a *specific, recognizable data type*, check for a purpose-built step first.
+
+| Step | Category | What it does |
+|---|---|---|
+| `FORMAT_PHONE_NUMBER` | Column formatting | Normalizes a phone number into **E.164** format (the only supported target) - e.g. `(415) 555-2671` with `defaultRegion = "US"` -> `+14155552671`. Numbers it can't parse are left unchanged. |
+| `FORMAT_DATE` + date/time functions (`DATE_ADD`, `DATE_DIFF`, `CONVERT_TIMEZONE`, `DATE_FORMAT`, `WEEK_NUMBER`) | Data cleaning / Functions | Reformat or recompute dates without manual string parsing |
+| `IP_TO_INT` / `INT_TO_IP` | Web functions | Convert an IP address to/from its integer form |
+| `URL_PARAMS` | Web functions | Pull query-string parameters out of a URL |
+| `NUMBER_FORMAT` + decimal precision/thousands-separator/abbreviate-numbers steps | Column formatting | Numeric display formatting - general-purpose, **not** currency-specific; there is no dedicated currency-conversion transform |
+
+> **Exam tip:** "could it be done with generic string processing" isn't the test - "is there a more direct, purpose-built AWS-native step" is. Multi-step regex/concat to reformat a phone number or date *can* work, but it's more fragile (breaks on other formats/countries) and isn't the answer the exam wants when a dedicated step exists. Also watch for **made-up distractor feature names**: DataBrew has no standalone "Data Partitioning," "Column Encryption," or "Data Compression" feature - encrypting a column is just one of the PII transformation operations below, not a separately named capability. There's also no confirmed transform for **geocoding/lat-long extraction, currency conversion, credit-card-specific handling, or email validation** - treat an exam option naming one of these as a likely distractor.
+
+## Data Quality Rules & Profiling in DataBrew
+
+DataBrew has its **own** data-quality-rules feature, separate from [AWS Glue Data Quality / DQDL](AWS-Glue/AWS-Glue-Studio-and-Data-Quality.md) - the official exam guide names DataBrew specifically for "define data quality rules" and "investigate data consistency."
+
+- Rules are grouped into a **ruleset** and evaluated as part of a **profile job** (not an ETL job step) - the same profile job that produces DataBrew's statistical summary (value distributions, sparseness, cardinality, type inference).
+- Built through DataBrew's own **rule builder UI** - no DQDL syntax to write.
+- If any rule in the ruleset fails its criteria, the **whole ruleset fails validation**; you can then drill into each individual rule's pass/fail result.
+- **Column-level rules only support simple types** (strings, numbers) - not arrays or structs.
+- When the profile job completes, DataBrew emits a **CloudWatch event** with the job run details, including one event per validated ruleset - this is DataBrew's own alerting hook, parallel to Glue Data Quality's `aws.glue-dataquality` EventBridge event (see [AWS Glue Studio and Data Quality](AWS-Glue/AWS-Glue-Studio-and-Data-Quality.md#alerting-when-a-data-quality-ruleset-fails)).
+
+> **Exam tip:** "an analyst wants a no-code rule builder, running as part of profiling, with pass/fail per rule" -> **DataBrew data quality rules**. "Need DQDL syntax, rules running inside an ETL job itself (can fail the job), or cross-dataset checks like `ReferentialIntegrity`/`DatasetMatch`" -> **Glue Data Quality**. Both can alert via CloudWatch/EventBridge, so "can it notify on failure" doesn't distinguish them - "who's writing the rules and where do they run" does.
+
 ## Security
 
 - Integrates with **KMS** - but **customer master keys only** (no AWS-managed keys).

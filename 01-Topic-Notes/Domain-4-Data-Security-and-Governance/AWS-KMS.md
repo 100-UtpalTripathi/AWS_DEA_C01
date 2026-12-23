@@ -69,6 +69,11 @@ Three distinct places encryption can happen in a data pipeline - knowing which o
 - **Custom key policy**: define exactly which users/roles can **use** the key, and who can **administer** it.
 - Essential for **cross-account access** to your KMS key.
 
+### The Key Policy Is an Independent Gate
+
+- A KMS key policy isn't just "one more place to grant access" - it's a **second, independent check** that sits alongside IAM. An identity needs **both**: an IAM identity-based policy allowing `kms:Decrypt`/`kms:Encrypt`/etc., **and** the key's own key policy allowing that identity to use it. Either one missing blocks the call, even if the other looks fully permissive.
+- This is the same "every layer must independently allow the request" shape as an S3 Access Point sitting behind a VPC interface endpoint (see [Amazon VPC - Connectivity and Endpoints](Amazon-VPC-Networking/Amazon-VPC-Connectivity-and-Endpoints.md#s3-access-points--vpc-endpoint-policies-every-layer-must-independently-allow)) - a resource with its own policy layer doesn't let a correct IAM policy substitute for it, or vice versa.
+
 ## Copying Encrypted Resources Across Regions and Accounts
 
 ### Across Regions (e.g. EBS Snapshots)
@@ -97,6 +102,7 @@ ap-southeast-2: Snapshot (KMS Key B) -> EBS Volume (KMS Key B)
 - **Symmetric** keys never leave KMS unencrypted and are what nearly every AWS-service integration uses. **Asymmetric** keys exist specifically for outside-of-AWS use cases, or sign/verify workflows.
 - **AWS owned** keys are invisible to you (no key management, no cost); **AWS managed** keys show up in your account as `aws/service` (free, auto-rotate yearly); **customer managed** keys cost $1/month and give you full policy/rotation control.
 - A KMS key is **unusable across accounts or Regions** without explicit action - cross-Region needs `ReEncrypt`, cross-account needs an explicit key policy grant.
+- The key policy is **not optional background plumbing** - it's a second, independently-enforced gate. An IAM policy granting `kms:Decrypt` with no matching key-policy grant still fails, and a permissive key policy with no IAM grant still fails.
 - **In-flight** (TLS), **at-rest server-side** (SSE, via KMS), and **client-side** encryption are three different problems - a scenario naming "MITM" points to in-flight; "AWS shouldn't see my plaintext" points to client-side.
 
 ## Related

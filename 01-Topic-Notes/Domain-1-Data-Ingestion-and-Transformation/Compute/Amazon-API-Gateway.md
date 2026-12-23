@@ -41,6 +41,26 @@ Client --requests--> API Gateway --send records--> Kinesis Data Streams --> Kine
 
 > **Exam tip:** "expose an AWS service's API (Step Functions, SQS, Kinesis, etc.) to external/public clients, with authentication and rate limiting, without writing a Lambda proxy function" -> **AWS Service integration** in API Gateway - a direct AWS-service passthrough, not a Lambda-function integration.
 
+### AWS Service Integration Authentication: the Execution Role
+
+Even with no Lambda in the chain, the call from API Gateway to the backing AWS service (e.g. Kinesis `PutRecord`) is still a real, authenticated AWS API call - **API Gateway cannot call another AWS service anonymously**. Confirmed via AWS's own tutorial (docs.aws.amazon.com/apigateway/latest/developerguide/integrating-api-with-aws-services-kinesis.html): the integration requires an **IAM execution role** attached (the console labels this field "Execution role").
+
+- **Trust policy** on that role -> who can assume it (here: the API Gateway service itself, via "AWS service" -> "API Gateway" as the trusted entity).
+- **Permissions policy** on that role -> what it can actually do once assumed (the specific service actions needed, e.g. `kinesis:PutRecord`/`PutRecords`, ideally scoped to the specific stream's ARN).
+- AWS's own tutorial uses the broad managed policy `AmazonKinesisFullAccess` "for simplicity," but explicitly flags: "As a best practice, you should create your own IAM policy to grant the minimum permissions required."
+
+> **Exam tip:** "API Gateway calls an AWS service directly (no Lambda), must authenticate without embedding/distributing access keys" -> an **IAM execution role** with a trust policy trusting `apigateway.amazonaws.com` + a permissions policy scoped to just the needed action/resource ARN. This is the same trust-policy + permissions-policy shape used for [EKS IRSA](../Containers/Amazon-EKS.md#pod-level-aws-access-irsa-and-eks-pod-identity) and Redshift Spectrum cross-account role chaining elsewhere in this vault - the resource being accessed changes, the two-piece mechanic doesn't. Don't assume a broad managed policy like `AmazonKinesisFullAccess` is "the correct/secure answer" just because AWS's own tutorial uses it - that's flagged there as a simplicity shortcut, not a best practice.
+
+## API Gateway + Redshift Data API: a Versioned, Throttled API in Front of a Database
+
+A recurring "don't expose the database directly" pattern: build a maintainable, application-facing HTTP API that lets consumers query Redshift, with versioning and throttling, without giving consumers direct database connectivity or long-lived DB credentials.
+
+- **API Gateway** as the consumer-facing layer -> **stages/paths** represent API versions (`/v1`, `/v2`, run side-by-side during a migration); **usage plans + API keys** enforce per-client throttling/quotas (tracking/metering only - still needs a real authorizer like Cognito/IAM/Lambda/JWT if the scenario also needs to authenticate *who's* calling).
+- Backed by a Lambda (or similar) integration that calls the **Redshift Data API** - an async HTTP/SDK interface (`ExecuteStatement` -> `DescribeStatement`/`GetStatementResult`) that removes the need to manage JDBC/ODBC drivers, connection pools, or embedded DB credentials. Works against both provisioned clusters and Redshift Serverless workgroups.
+- Credentials for the Data API come from **Secrets Manager** or **temporary IAM credentials** - never a password embedded in the API tier's code.
+
+> **Exam tip:** "durable, versioned, throttled HTTP API in front of Redshift, API tier shouldn't manage JDBC/ODBC drivers or long-lived DB credentials" -> **API Gateway (stages + usage plans) + Redshift Data API**. Exposing Redshift directly (no API layer), a self-managed API server with its own JDBC connection pool, or a batch export to S3 each miss one piece of the requirement - no versioning/throttling, extra ops overhead, or "not actually a live request/response API," respectively. Full Data API detail: [Amazon Redshift - Data Loading and Integration](../../Domain-2-Data-Store-Management/Amazon-Redshift/Amazon-Redshift-Data-Loading-and-Integration.md).
+
 ## API Gateway - Endpoint Types
 
 | Type | Scope | Notes |
@@ -60,6 +80,12 @@ Client --requests--> API Gateway --send records--> Kinesis Data Streams --> Kine
 | **IAM Roles** | Internal applications - callers are AWS principals you already manage |
 | **Cognito** | Identity for **external users** (e.g. mobile app users) |
 | **Custom Authorizer** | Your own authentication/authorization logic (typically a Lambda function) |
+
+Confirmed via AWS docs: the actual mechanisms that decide **who can invoke** the API are IAM, a **Lambda authorizer** (custom logic), a **Cognito user pool authorizer**, or a **JWT authorizer** (validates a token from an OIDC provider, no Lambda needed). **Usage plans + API keys** are a separate system for tracking/throttling/quota-limiting individual clients once they're already allowed to call the API - not an auth mechanism.
+
+> **Correction:** AWS's own usage-plans docs explicitly warn: **"Don't use API keys for authentication or authorization to control access to your APIs"** - use IAM, a Lambda authorizer, or a Cognito user pool instead. API keys only identify a client for usage tracking/throttling/quotas. Also treat "Cognito + OAuth 2.0 ensures GDPR compliance / handles data residency" skeptically if it appears in a scenario's explanation - authentication/authorization and **data residency** (where data/resources are physically stored and processed) are different concerns. Cognito/OAuth secure *access* to the API; data residency is controlled by **which AWS Region** the resources (API Gateway, databases, S3) are deployed in, plus encryption (KMS) and access controls (IAM/Lake Formation) - not by the authentication layer.
+
+> **Exam tip:** "secure who can call the API" -> Cognito/IAM/Lambda/JWT authorizer. "Track/throttle/meter per-client usage" -> usage plans + API keys (a frequently-tested conflation - don't let "API keys" in an answer option imply security by itself). "Data must stay in a specific region" -> resource region selection, not an auth mechanism.
 
 ### Custom Domain Name (HTTPS)
 
@@ -85,6 +111,8 @@ Client --requests--> API Gateway --send records--> Kinesis Data Streams --> Kine
 - [AWS SAM](AWS-SAM.md)
 - [Amazon Kinesis Data Streams](../Amazon-Kinesis-Data-Streams/Amazon-Kinesis-Data-Streams.md)
 - [Amazon Kinesis Data Firehose](../Amazon-Kinesis-Data-Firehose.md)
+- [Amazon Redshift - Data Loading and Integration](../../Domain-2-Data-Store-Management/Amazon-Redshift/Amazon-Redshift-Data-Loading-and-Integration.md) - Redshift Data API
+- [Amazon EKS](../Containers/Amazon-EKS.md) - same IAM trust-policy/permissions-policy pattern (IRSA)
 - [AWS Step Functions](../AWS-Step-Functions.md)
 - [Amazon SNS & SQS](../../Domain-3-Data-Operations-and-Support/Amazon-SNS-SQS.md)
 - [Amazon CloudFront](../../Domain-4-Data-Security-and-Governance/Amazon-CloudFront.md)

@@ -39,6 +39,16 @@ VPC (spans 3 AZs)
 
 > **Exam tip:** "want EKS to handle node lifecycle/scaling for you, still choosing On-Demand vs. Spot" -> **Managed Node Groups**. "need a custom AMI or full control over the node, but still want it in the cluster" -> **Self-Managed Nodes**. "no interest in managing any nodes" -> **Fargate**.
 
+## Pod-Level AWS Access: IRSA and EKS Pod Identity
+
+Pods need to call AWS services (e.g. DynamoDB) securely, without embedding IAM user access/secret keys anywhere.
+
+- **IRSA (IAM Roles for Service Accounts)** - binds a Kubernetes **service account** to an IAM role via the cluster's **OIDC provider**. Any pod using that service account gets temporary STS credentials scoped to just that role's permissions, fetched automatically by the AWS SDK - no static keys anywhere.
+- **EKS Pod Identity** - a newer feature with the same end goal (per-pod IAM role, no static keys), but AWS manages the trust relationship for you - no OIDC provider to set up/maintain per cluster. Think "IRSA v2, less setup."
+- **Instance profile on worker nodes** - the IAM role attached to the EC2 instances behind a node group. If the *node* has access to a service via its instance profile, *every* pod scheduled on that node can reach it too, even ones that shouldn't - this "blast radius" problem is exactly what IRSA/Pod Identity fix by scoping permissions per pod instead of per node.
+
+> **Exam tip:** "EKS pods need secure access to an AWS service, no AWS credentials embedded in containers" -> **IRSA** or **EKS Pod Identity**, not an instance profile on the worker nodes (too broad - every pod on that node inherits it) and not static IAM user keys in env vars/Kubernetes secrets/S3 (long-lived, don't auto-rotate, and base64-encoded Kubernetes secrets aren't real encryption without KMS envelope encryption on top).
+
 ## Data Volumes
 
 - Requires a **StorageClass manifest** defined on the EKS cluster.

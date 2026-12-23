@@ -24,8 +24,18 @@ Schedule (every hour)       -> EventBridge Rule -> Lambda function
 | **Custom event bus** | You create it, and control exactly what publishes to it |
 
 - Event buses can be shared **cross-account** via **resource-based policies**.
-- **Archive**: capture all (or filtered) events sent to a bus, indefinitely or for a set period.
-- **Replay**: re-send archived events through the bus again - useful for reprocessing or recovering from a downstream failure.
+- **Archive**: capture all (or filtered) events sent to a bus, indefinitely (the default) or for a set retention period (e.g. 7 days) - a bounded window is just a normal configuration choice, not a special feature.
+- **Replay**: re-send archived events through the bus again - useful for reprocessing or recovering from a downstream failure. Confirmed: archived events can only be replayed to the **same source bus** they came from, so they get re-evaluated against that bus's rules again (including the same filter rule that originally triggered a target) - **without needing the original data re-uploaded**. Confirmed limits: up to **10 concurrent replays** per account/region, replayed events carry a `replay-name` tag, and a managed rule stops them from re-entering the archive.
+
+### Pattern: S3 -> EventBridge -> Lambda, with Filtering and Replay
+
+A common "automate on new S3 arrivals, and be able to re-run recent processing later" design:
+
+- **S3 -> EventBridge integration** (a bucket-level toggle) sends **all** supported event types (Object Created, Object Deleted, Object Restore, etc.) to the EventBridge default bus - you do **not** choose event types at the S3 level here, unlike direct S3 Event Notifications. Filtering happens entirely downstream, in EventBridge **rules**.
+- An **event pattern** (JSON) with a **prefix-match** on `detail.object.key` routes only the relevant objects to a Lambda target - e.g. `{"detail":{"object":{"key":[{"prefix":"incoming/"}]}}}`.
+- An **Archive** on the same bus (e.g. 7-day retention) captures the matched events; when the team later fixes a bug in the Lambda, they **replay** the last few days of archived events back through the bus, re-triggering the same rule -> Lambda, with zero re-upload.
+
+> **Exam tip:** "automate on new S3 arrivals AND need to re-run recent processing later" -> S3 -> EventBridge (not direct S3 Event Notifications) + an Archive with Replay. "Just react to new objects, no replay requirement" -> a direct S3 Event Notification to Lambda is simpler and sufficient. Polling (scheduled Glue/cron jobs listing the bucket) is the wrong tool whenever an event-driven trigger is available - it adds real operational overhead and needs custom tracking logic to know what's "new" since the last poll.
 
 ## Rules
 
@@ -100,5 +110,6 @@ Both can take "something happened" and deliver it to multiple downstream targets
 - [Amazon SNS & SQS](../Domain-3-Data-Operations-and-Support/Amazon-SNS-SQS.md)
 - [Amazon AppFlow](Amazon-AppFlow.md)
 - [AWS Lambda](Compute/AWS-Lambda.md)
+- [AWS Batch](Compute/AWS-Batch.md) - "Batch job queue" rule target, for recurring batch-cadence processing of new S3 arrivals
 - [AWS Trusted Advisor](../Domain-3-Data-Operations-and-Support/AWS-Trusted-Advisor.md) - a common EventBridge source (check status changes)
 - [Amazon Kinesis Data Streams](Amazon-Kinesis-Data-Streams/Amazon-Kinesis-Data-Streams.md)

@@ -28,6 +28,14 @@
 
 - **DynamoDB Streams are encrypted** as well - a change stream doesn't bypass the table's encryption-at-rest posture.
 
+### Networking: DynamoDB vs. DAX Security Groups
+
+- **DynamoDB itself** is a public, managed API endpoint - an EC2 instance calls it outbound over HTTPS (443), which needs no explicit security-group rule under default settings (default egress is open, and return traffic on an initiated connection is automatically allowed back by a stateful security group).
+- **DAX is different** - it's a cluster living *inside your own VPC*, with its own node/cluster endpoints, e.g. `myDAXcluster-a.2cmrwl.clustercfg.dax.use1.cache.amazonaws.com:8111`. Reaching it is an ordinary "EC2 instance talks to another VPC resource" problem.
+- The DAX cluster's own security group needs an **ingress rule for TCP port 8111**, allowing the calling EC2 instance's security group as the source - that's the actual gap to close, not a rule on the EC2 instance itself.
+
+> **Exam tip:** "EC2 + DynamoDB + DAX, which port(s) to open in the security group" -> **8111** on the **DAX cluster's** security group - not 80 (irrelevant), not 443 (that's DynamoDB's own HTTPS traffic, already covered by default outbound rules), not 22 (SSH, unrelated to app traffic). The tell: DAX is a VPC-resident cluster you must open a path to; DynamoDB is a public API your instance already reaches by default.
+
 ## Backup, Restore & Point-in-Time Recovery (PITR)
 
 - Native backup and restore, with **no performance impact** on the live table.

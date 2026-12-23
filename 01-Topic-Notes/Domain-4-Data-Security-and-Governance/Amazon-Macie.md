@@ -27,6 +27,19 @@ S3 Buckets --(analyze)--> Macie --(discover sensitive data / PII)--> notify --> 
 
 - Pay for **S3 bucket evaluation** (inventory/monitoring) plus **sensitive data discovery jobs**, which scale with the amount of data actually scanned - running it continuously across a very large data lake can get expensive, so scoping jobs (specific buckets/prefixes, sampling) matters in practice.
 
+## Macie vs. GuardDuty vs. Inspector vs. Security Hub vs. IAM Access Analyzer
+
+Five security services that frequently get confused on the exam because they all "find security problems" - but each owns a genuinely different slice of the problem.
+
+| Criteria | Macie | GuardDuty | Inspector | Security Hub | IAM Access Analyzer |
+|---|---|---|---|---|---|
+| What it watches | **S3 object contents** | Account activity: CloudTrail, VPC Flow Logs, DNS logs, S3 data events, EKS audit logs | **Software/package vulnerabilities** on EC2, ECR container images, Lambda functions | **Findings from other tools** (aggregates, doesn't generate new raw signal) | **Resource policies** (S3, KMS, IAM roles, Lambda, SQS, Secrets Manager, ...) |
+| What it finds | Sensitive data (PII, credentials) sitting in buckets, plus risky bucket posture | Threats: compromised credentials, crypto-mining, malicious/anomalous API calls, unusual network traffic | Known CVEs, and network-reachability issues on scanned resources | A normalized, centralized view + automated compliance checks (CIS, PCI-DSS, etc.) across every connected service | Resources **unintentionally shared with a principal outside your account/org** |
+| Mechanism | ML + pattern matching on data **content** | ML/anomaly detection on activity **logs** | Continuous vulnerability **scanning** | Aggregation + normalization, no independent detection of its own | Static policy **analysis** (also generates least-privilege policies from activity, see [AWS IAM](AWS-IAM.md)) |
+| Best for | "Discover where PII already lives in S3, no detection rules to write" | "Detect an active threat/compromise in progress" | "Is this EC2 fleet/container image/Lambda running vulnerable software?" | "One dashboard for every security finding across the account/org" | "Did we accidentally expose this bucket/key/role to an external account?" |
+
+> **Exam tip:** content-level sensitive data in S3 -> **Macie**. Active threats/anomalous behavior -> **GuardDuty**. Known vulnerabilities in running software -> **Inspector**. "Bring every finding into one place" -> **Security Hub** (it doesn't detect anything new itself). "Did we leak access to an outside account?" -> **IAM Access Analyzer**. Full five-way comparison table also lives in [Domain 4 Service Comparisons](../../02-Service-Comparisons-Tradeoffs/Domain-4-Data-Security-and-Governance.md).
+
 ## Exam Tips / Gotchas
 
 - Macie's job is **discovery and alerting**, not masking/remediation itself - once it finds PII, you still need a separate mechanism (Glue DataBrew, Redshift masking, a Lambda remediation triggered via EventBridge) to actually act on it.

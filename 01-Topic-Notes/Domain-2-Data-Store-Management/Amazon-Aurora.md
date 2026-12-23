@@ -74,12 +74,19 @@
 
 ## Aurora as a Vector Store (pgvector)
 
-- The **pgvector** extension (delivered via Trusted Language Extensions for PostgreSQL) adds a native `vector` column type to Aurora PostgreSQL.
-- Supports similarity search using **cosine distance**, **L2 (Euclidean) distance**, or **inner product**.
-- Supports approximate-nearest-neighbor indexing (e.g. **IVF**) for faster similarity search at scale.
-- Adds vector-specific SQL operators, so a vector search is just another SQL query.
-- **Advantage over a dedicated vector store** (e.g. OpenSearch) when you need complex relational filtering logic *combined with* vector search, with structured and vector data living in one place.
+- The **pgvector** extension (delivered via Trusted Language Extensions for PostgreSQL) adds a native `vector(n)` column type to Aurora PostgreSQL, usable right alongside ordinary columns in the same table (e.g. `id uuid`, `chunks text`, `metadata json`, `embedding vector(1024)`). Aurora PostgreSQL 13.12+/14.9+/15.4+/16+ ship pgvector **0.5.0 or higher**.
+- Without any vector index, pgvector falls back to an **exact/brute-force scan** - comparing the query vector against every stored row one at a time. A vector index trades perfect exactness for approximate-nearest-neighbor (ANN) speed at scale. A plain **B-tree index** (Postgres's default) does not help here at all - B-trees are built for equality/range comparisons on scalars, with no mechanism for "which vector is closest in high-dimensional space."
+- Two purpose-built vector index types:
+  - **HNSW** (Hierarchical Navigable Small World) - added in pgvector 0.5.0, supports **concurrent inserts/updates/deletes**, gives low-latency/high-accuracy similarity search at the cost of more memory and a slower index build. Example: `CREATE INDEX ON kb USING hnsw (embedding vector_cosine_ops) WITH (ef_construction=256)`.
+  - **IVFFlat** (inverted file index) - cheaper/faster to build (parallelized builds as of pgvector 0.5.0), but needs representative data already loaded to train its clusters well, and may need periodic rebuilding as data shifts.
+  - Pick **HNSW** when query speed/accuracy matters more than build cost; pick **IVFFlat** when a cheaper index you're willing to rebuild periodically is good enough.
+- Supported distance operators: **cosine** (`vector_cosine_ops` - the common default for text embeddings, since direction matters more than magnitude), **L2/Euclidean** (`vector_l2_ops`), and **inner product** (`vector_ip_ops`). The embedding *model* you use typically dictates which metric its vectors were optimized for.
+- **Hybrid search**: pairing a vector index with a traditional text index (e.g. a GIN index on `to_tsvector(...)`, AWS's own recommendation on the Aurora Bedrock-knowledge-base page) lets you combine keyword/full-text search with semantic similarity search in the same table - a common RAG pattern, not an either/or choice.
+- Adds vector-specific SQL operators, so a vector search is just another SQL query: `SELECT chunks FROM kb ORDER BY embedding <=> query_vector LIMIT 5`.
+- **Advantage over a dedicated vector store** (e.g. OpenSearch Service/Serverless's vector engine, or Amazon MemoryDB for Redis) when you need complex relational filtering logic *combined with* vector search, with structured and vector data living in one place - avoiding a second data store/sync pipeline. A dedicated vector database usually wins on raw vector-search scale/feature depth, but adds an extra system to operate and keep in sync. See [Amazon MemoryDB for Redis](Amazon-MemoryDB-for-Redis.md) for the companion pattern - durable key/value session storage is a *different* access pattern that Aurora+pgvector isn't the right fit for either.
 - A good fit for **small/medium RAG systems** that are mostly structured data with a vector-search component - not necessarily the right call for massive, vector-search-first workloads.
+
+> **Exam tip:** "semantic search / RAG / embedding similarity gets slow" in a relational database -> add a purpose-built **vector index (HNSW or IVFFlat)** on the embedding column, not a B-tree, and not "no index." "Keep structured + vector data together in one store" -> Aurora/Postgres + pgvector; "need a dedicated, larger-scale vector search engine" -> OpenSearch Service/Serverless's vector engine instead.
 
 ## RDS vs. Aurora
 

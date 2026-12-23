@@ -29,6 +29,20 @@
 
 > **Exam tip:** "want one shared metadata store across Hive-on-EMR, Athena, and Redshift Spectrum, instead of a separate Hive metastore per cluster" -> point them all at the **Glue Data Catalog**.
 
+## Keeping the Catalog in Sync With New Partitions
+
+New Hive-style partitions (`year=2023/month=01/day=01`) landing in S3 need to be registered in the catalog before Athena/Redshift Spectrum/EMR can see them. Three mechanisms, with very different latency characteristics:
+
+- **Glue crawler, on a schedule** - confirmed: "You can run an AWS Glue crawler on demand or on a regular schedule... in cron format." A crawler finds new/changed files/partitions *since its previous run* - meaning a partition is only discovered at the **next scheduled run**, not the instant data lands. The default, most common mechanism ("the primary method used by most AWS Glue users"), and usually the *reasonable* answer - but structurally the wrong family of answer the moment a question emphasizes **least latency** or **immediate** sync, no matter how short you make the interval.
+- **`MSCK REPAIR TABLE`** - confirmed: "scans a file system such as Amazon S3 for Hive compatible partitions that were added to the file system after the table was created," comparing S3 against the catalog's metadata and adding whatever's missing. It's a **broad scan**, not a targeted single-partition update - it "scans both a folder and its subfolders to find a matching partition scheme." AWS's own guidance: "It is possible it will take some time to add all partitions... If you use `MSCK REPAIR TABLE` to add new partitions frequently (for example, on a daily basis) and are experiencing query timeouts, consider using `ALTER TABLE ADD PARTITION`." Best for first-time table creation or when parity between S3 and the catalog is genuinely uncertain - not for frequent/low-latency sync.
+- **`create_partition` / `batch_create_partition`** (Glue API, e.g. via Boto3) - or its SQL-level equivalent, `ALTER TABLE ADD PARTITION` - registers one specific partition directly in the catalog, called programmatically **at the moment new data is written**. No scan, no wait for a scheduled job - the only option where catalog-sync latency is driven by the write itself rather than some separate process's run interval.
+
+**Doesn't work for "least latency":**
+- Scheduling a crawler to run every morning (or any fixed interval) - any partition written after that run sits undiscovered until the *next* run.
+- Manually running `CreatePartition`/`MSCK REPAIR TABLE` on a fixed cadence (e.g. twice a day) - same scheduling-gap problem, just manual instead of automated.
+
+> **Exam tip:** "sync the Glue Data Catalog with new partitions, LEAST latency" -> call **`create_partition`/`batch_create_partition` directly from the write path**, the instant new data lands - not a crawler (schedule-driven, discovers partitions only at its next run), not manual/periodic API calls (same scheduling gap), not `MSCK REPAIR TABLE` (a broad scan-and-reconcile operation; AWS's own docs steer frequent use away from it toward `ALTER TABLE ADD PARTITION`).
+
 ## Fine-Grained Access Control
 
 Two layers exist, and they're not interchangeable:

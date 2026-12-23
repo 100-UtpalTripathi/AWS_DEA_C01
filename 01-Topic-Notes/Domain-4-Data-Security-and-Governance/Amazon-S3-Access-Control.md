@@ -31,6 +31,7 @@
 - S3 (and DynamoDB) use a **Gateway VPC Endpoint** - added as a route in the VPC route table, no ENI, no additional hourly charge.
 - Lets EC2 instances in a private subnet reach S3 **without traversing the public internet** and without a NAT Gateway.
 - Contrast with most other services (Kinesis, SQS, etc.), which use the **Interface** endpoint type instead - see [Amazon VPC - Connectivity and Endpoints](Amazon-VPC-Networking/Amazon-VPC-Connectivity-and-Endpoints.md#vpc-endpoints-gateway-vs-interface) for the full Gateway vs. Interface comparison.
+- When an **S3 Access Point** sits in front of the bucket, routing through a VPC **Interface** endpoint instead (PrivateLink, for a VPC-origin access point) introduces an extra policy layer that must separately permit the access point's own resources, not just the bucket - see [Amazon VPC - Connectivity and Endpoints](Amazon-VPC-Networking/Amazon-VPC-Connectivity-and-Endpoints.md#s3-access-points--vpc-endpoint-policies-every-layer-must-independently-allow) for the full four-gate breakdown.
 
 ## Glacier Vault Lock
 

@@ -29,11 +29,31 @@ Lets you prioritize **short, fast queries** over **long, slow queries**, instead
 
 ## Concurrency Scaling
 
-- Automatically **adds cluster capacity** (a separate, transient cluster) to absorb a spike in concurrent **read** queries.
+Automatically **adds cluster capacity** (separate, transient clusters) to absorb a burst in concurrent queries - the mechanism to reach for whenever a question asks for *automatically adding additional query processing power*, not just rebalancing what the cluster already has (that's Automatic WLM, below).
+
+- Confirmed via AWS docs: "When you turn on concurrency scaling, Amazon Redshift automatically adds additional cluster capacity to process an increase in **both read and write** queries" - it is not read-only.
+  - **Write support** covers: `COPY`, `INSERT`, `DELETE`, `UPDATE`, `CREATE TABLE AS` (CTAS), `VACUUM`, and materialized-view refresh - not all DDL (plain `CREATE TABLE` is excluded).
+  - Write support requires **RA3/RG node types only** - no `DISTSTYLE ALL` tables, no identity columns. A DC2-only cluster needs to upgrade to RA3 first to get write-query concurrency scaling.
+  - Doesn't support writes to interleaved-sort-key tables, temp tables, or UDFs.
 - Supports virtually **unlimited concurrent users and queries**.
-- WLM queues decide which queries get routed to the concurrency-scaling cluster vs. the main cluster.
+- Turned on **per WLM queue** ("set the Concurrency Scaling mode value to auto" for that queue) - not a single cluster-wide switch.
+- Billed **only for the time the scaling clusters are actively running queries** - not a fixed always-on cost.
 
 > **Example:** your dashboard normally serves 20 analysts, but at 9am on Monday, 300 people open it at once. Concurrency Scaling spins up extra capacity automatically to absorb that burst, then scales back down - without you provisioning for peak load year-round.
+
+> **Exam tip:** "automatically add additional query processing power, for both read and write bursts" -> **Concurrency Scaling**, activated per WLM queue - not Automatic WLM (manages existing capacity, adds none), not Elastic Resize (a deliberate, permanent resize, not an automatic burst response), not an Elastic IP (pure networking, unrelated). Remember write-query concurrency scaling needs **RA3/RG nodes, not DC2**.
+
+### Concurrency Scaling vs. Automatic WLM - Not Either/Or
+
+These solve different problems and are commonly used **together**, not as alternatives:
+
+| | Automatic WLM | Concurrency Scaling |
+|---|---|---|
+| What it does | Dynamically shares the cluster's **existing, fixed** capacity across queries (more concurrency for small queries, less for large ones) | Adds **additional, temporary** cluster capacity during a burst |
+| Adds compute? | No | Yes |
+| Scope | Whole queue's memory/concurrency allocation | Per-WLM-queue opt-in |
+
+> **Exam tip:** if a question's wording makes WLM tuning and concurrency scaling sound mutually exclusive, that's a trap - a well-configured cluster typically runs Automatic WLM *and* enables Concurrency Scaling on the relevant queues at the same time.
 
 ## Short Query Acceleration (SQA)
 
@@ -46,6 +66,16 @@ Lets you prioritize **short, fast queries** over **long, slow queries**, instead
 - You can configure what counts as "short" (in seconds).
 
 > **Exam tip:** "Fast ad-hoc SELECT queries keep getting stuck behind a long-running report query" -> **SQA**.
+
+## Node Types: RA3 (RG) vs. DC2
+
+- **RA3** (and the newer Graviton-based **RG**) use **managed storage** - local SSD as a fast cache, with the true data living in S3-backed storage, so **compute and storage scale independently**.
+- **DC2** (dense compute, local SSD tightly coupled to compute) no longer appears in current AWS node-type docs alongside RA3/RG - current guidance simply says "choose RG or RA3." Treat DC2 as previous-generation if it still shows up as an exam option.
+- Several newer features are **RA3/RG-only**, not DC2: write-query Concurrency Scaling (above) is the main one to remember.
+
+> **Example:** a workload needing more storage but not more compute -> RA3/RG (scale storage without overpaying for compute you don't need). DC2's tight compute/storage coupling forces you to add a whole node just for storage headroom.
+
+> **Exam tip:** RA3/RG's independent scaling is strictly more flexible - the only reason DC2 would still be the "correct" answer on an exam is if the question is explicitly about older/legacy architecture.
 
 ## Resizing Redshift Clusters
 

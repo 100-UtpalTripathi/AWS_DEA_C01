@@ -9,7 +9,8 @@ Controls **which compute node/slice** a row physically lands on. Picking the rig
 ### AUTO (default)
 
 - Redshift decides for you, based on the size of the table.
-- Small tables get `ALL`-like behavior; larger tables get `EVEN`-like behavior, automatically, and Redshift can change its mind as the table grows.
+- Small tables get `ALL`-like behavior; larger tables get `EVEN`-like behavior, automatically, and Redshift can change its mind as the table grows (no fixed row-count threshold is documented).
+- Monitor what AUTO is doing (or considering) via `SVV_ALTER_TABLE_RECOMMENDATIONS` and `SVL_AUTO_WORKER_ACTION`.
 
 ```sql
 CREATE TABLE sales (
@@ -137,9 +138,22 @@ ANALYZE COMPRESSION sales;
 
 > **Exam tip:** "a table's columns seem to be using suboptimal compression and it wasn't loaded via `COPY`'s auto-detection" -> run **`ANALYZE COMPRESSION`** to get per-column recommendations, then recreate the table with the suggested encodings. Don't confuse this with the plain `ANALYZE` command, which updates query-planner statistics, not compression encodings.
 
+## ANALYZE Command
+
+Separate from `ANALYZE COMPRESSION` above - plain `ANALYZE` updates the **table statistics** the query planner uses (join order, scan strategy), not compression encodings.
+
+- Redshift **auto-analyzes in the background by default** - manual `ANALYZE` is mainly for forcing it right after a big bulk load, rather than waiting for the automatic threshold.
+- Default auto-analyze threshold: **≥10% of rows changed** (`analyze_threshold_percent`).
+
+```sql
+ANALYZE sales;
+```
+
+> **Exam tip:** query suddenly slow after a big load, and you suspect stale planner stats -> check `SVV_TABLE_INFO` for `stats_off` (0 = fresh, 100 = stale), then run `ANALYZE` before assuming it's a distribution- or sort-key problem. For a deeper query-performance investigation (which queries ran long, which step was slow, the query plan itself), see the system-tables breakdown in [Security & Operations](Amazon-Redshift-Security-and-Operations.md#system-tables-and-views).
+
 ## VACUUM Command
 
-Deletes in Redshift don't immediately reclaim disk space, and new inserts don't automatically maintain sort order - `VACUUM` fixes both.
+Deletes in Redshift don't immediately reclaim disk space, and new inserts don't automatically maintain sort order - `VACUUM` fixes both. Redshift already **auto-vacuums in the background by default** (a background "VACUUM DELETE" runs automatically) - manual VACUUM is mostly for forcing it after a big bulk load/delete, or targeting a specific problem right now.
 
 | Variant | What it does |
 |---|---|
@@ -161,3 +175,4 @@ VACUUM REINDEX sales;   -- only meaningful for interleaved sort keys
 
 - [Data Loading & Integration](Amazon-Redshift-Data-Loading-and-Integration.md)
 - [Workload Management & Scaling](Amazon-Redshift-Workload-Management-and-Scaling.md)
+- [Security & Operations](Amazon-Redshift-Security-and-Operations.md) - system tables/views for query-performance troubleshooting, Row-Level Security, LOCK

@@ -14,6 +14,10 @@ A **visual interface** for building and monitoring ETL workflows, without hand-w
 
 > **Exam tip:** "build ETL visually, without writing Spark/PySpark code by hand" -> **Glue Studio**.
 
+- **Gotcha:** the moment you hand-edit a Studio-generated script, the job **permanently converts to script-only mode** - there's no going back to the visual DAG editor for that job. Hand-written Glue ETL scripts give full control from the start, with no such trapdoor.
+
+> **Exam tip:** "analyst/less-experienced engineer needs a pipeline without learning Spark" -> Glue Studio visual. "Need custom logic the visual builder can't express" -> scripted Glue ETL - but know you can't un-ring that bell once you've edited the generated code.
+
 ### Detect PII Transform
 
 - A built-in Glue Studio **transform node** that scans columns and **identifies/flags PII** (names, SSNs, emails, credit card numbers, etc.) directly inside a visual ETL job.
@@ -59,7 +63,24 @@ Rules = [
 ]
 ```
 
-- **Lots of built-in rule types**: `Mean`, `Sum`, `CustomSQL`, `Uniqueness`, `DetectAnomalies`, and more - worth skimming the [DQDL reference](https://docs.aws.amazon.com/glue/latest/dg/dqdl.html).
+### Common DQDL Rule Types
+
+| Rule type | Checks | Example |
+|---|---|---|
+| `IsComplete` | No NULLs in a column (plain pass/fail) | `IsComplete "customer_id"` |
+| `IsUnique` | No duplicate values in a column (plain pass/fail) | `IsUnique "customer_id"` |
+| `Completeness` | **Ratio** of non-NULL values against a threshold | `Completeness "email" > 0.99` |
+| `Uniqueness` | **Ratio** of unique values against a threshold | `Uniqueness "order_id" > 0.95` |
+| `ColumnValues` | Every value in one column satisfies a comparison/range | `ColumnValues "age" between 0 and 120` |
+| `ColumnCorrelation` | Statistical (Pearson) correlation between **two columns** in the *same* dataset | `ColumnCorrelation "col_a" "col_b" > 0.8` |
+| `ReferentialIntegrity` | Values in this dataset exist in a **reference dataset's** column (cross-table) | `ReferentialIntegrity "customer_id" "ref_customers.{id}" = 1.0` |
+| `DatasetMatch` | This dataset's rows match a **reference dataset's** rows, joined on key columns | `DatasetMatch "ref_orders" "order_id" > 0.99` |
+| `CustomSQL` | Run **arbitrary SQL** against the dataset and compare the result to an expression - the escape hatch for anything the built-in rule types don't cover, including row-level comparisons between two columns in the same table | `CustomSQL "SELECT COUNT(*) FROM primary WHERE col_a != col_b" = 0` |
+| `RowCount` | Total row count against a threshold | `RowCount >= 100` |
+
+> **Exam tip - "do two fields/columns match?"**: there is no single built-in DQDL rule that checks two columns are *row-for-row equal* within one table. `ColumnCorrelation` only measures **statistical correlation**, not exact per-row equality - it can score highly even when individual rows differ. For an exact two-field match (e.g. `order_total` must equal `sum(line_items)`), reach for **`CustomSQL`**, e.g. `CustomSQL "SELECT COUNT(*) FROM primary WHERE order_total != line_item_total" = 0`. Cross-table matching is `ReferentialIntegrity` (does a key exist in a reference dataset) or `DatasetMatch` (do whole rows match a reference dataset) - neither is "two columns in the same row."
+
+- Skim the full [DQDL rule type reference](https://docs.aws.amazon.com/glue/latest/dg/dqdl-rule-types.html) for the complete list (`Mean`, `Sum`, `StandardDeviation`, `DetectAnomalies`, `Entropy`, and more).
 - **Composite rules** (`and`, `or`):
   ```
   (ColumnValues "myCol1" > 1) OR (ColumnValues "myCol2" > 2)
@@ -68,6 +89,28 @@ Rules = [
 - **Expressions** (`=`, `!=`, `>`, `<`, etc.), **filters** (`WHERE`-style clauses), **constants** (store common SQL snippets for reuse), and **labels** (apply every rule carrying a given label, e.g. for a specific team).
 
 > **Exam tip:** DQDL composite rules fail **early, left-to-right** by default - don't assume full SQL-style short-circuit semantics unless the question says `additionalOptions` was set.
+
+## Alerting When a Data Quality Ruleset Fails
+
+A ruleset result failing doesn't notify anyone by itself - you have to wire up the alert path.
+
+```
+Glue Data Quality ruleset evaluation
+        |
+        v
+Amazon EventBridge  (source: aws.glue-dataquality,
+                      detail-type: "Data Quality Evaluation Results Available")
+        |  rule filters on detail.state = "FAILED"
+        v
+     AWS Lambda  --publish-->  Amazon SNS  --> email/Slack/PagerDuty subscribers
+```
+
+- Every Data Quality evaluation (whether run from a Glue ETL job or directly against a **Data Catalog** table) emits an **EventBridge event** with source `aws.glue-dataquality` and detail-type `"Data Quality Evaluation Results Available"` - this requires the **"Publish metrics to Amazon CloudWatch"** option to stay enabled on the ruleset, or no event fires at all.
+- An **EventBridge rule** filters that event down to `detail.state: ["FAILED"]`, so only failures trigger downstream action.
+- AWS's own documented pattern routes the matched event to a **Lambda function**, which then **publishes to an SNS topic** - EventBridge doesn't publish to SNS directly in this pattern, so a failed delivery is usually a Lambda permissions/execution problem or an SNS topic-policy problem, not an EventBridge problem.
+- The same ruleset can also simply **fail the Glue job** itself (stopping the pipeline) instead of, or in addition to, firing an alert - a ruleset's **action on failure** is configured per-evaluation, independent of whether you've also wired up EventBridge alerting.
+
+> **Exam tip:** "send an alert / notify a team when a Glue Data Quality rule fails" -> **EventBridge rule on `aws.glue-dataquality` filtered to `state = FAILED`** -> **Lambda** -> **SNS**, not a CloudWatch Alarm on a numeric metric (there's no single "failure count" metric to alarm on the way there is for, say, Lambda errors) and not polling the ruleset's evaluation API.
 
 ## Related
 

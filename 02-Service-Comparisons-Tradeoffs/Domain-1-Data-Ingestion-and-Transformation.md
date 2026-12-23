@@ -11,9 +11,22 @@ This cluster of services is one of the most commonly confused areas on the exam 
 | **AWS DMS** | Database data (rows), with optional ongoing CDC | Online, full load + CDC | No - runs as a managed replication instance or DMS Serverless | Migrate or continuously replicate a database, possibly into Redshift/DynamoDB/Kinesis/etc. |
 | **AWS SCT** | Database schema (not data) | One-time conversion, prior to DMS | No | Convert schema when source and target use *different* database engines |
 | **AWS DataSync** | Files/objects | Online, scheduled sync | Yes for on-prem/other-cloud source; no for AWS-to-AWS transfers | Bulk or ongoing file transfer into S3/EFS/FSx |
-| **AWS Snowball Family** | Files/objects, at petabyte scale | Offline, physical device shipped to/from AWS | No | Huge one-time transfers where network time/cost is prohibitive (**being discontinued Dec 31, 2026**) |
+| **AWS Snowball Family** | Files/objects, at petabyte scale | Offline, physical device shipped to/from AWS | No | Huge one-time transfers where network time/cost is prohibitive (**end of sale for new customers since Nov 7, 2025; discontinued entirely Dec 31, 2026**) |
+| **AWS Storage Gateway** | Nothing one-time - ongoing hybrid storage access | Online, with local caching | No (software appliance, not an agent per se) | On-prem apps keep working unmodified (NFS/SMB/iSCSI/tape) while data lives durably in AWS |
+| **AWS Direct Connect** | Nothing - pure network link | Dedicated private fiber connection | No | Consistent bandwidth/low latency/reliability, often paired with DataSync for large migrations |
 | **AWS Data Exchange** | Third-party data (not yours) | Online, subscription + API | No | Acquiring/licensing external datasets, or selling your own |
 | **AWS Transfer Family** | Files, via FTP/FTPS/SFTP | Online | No | Ongoing file exchange with external partners/legacy systems |
+
+### AWS Storage Gateway's Four Flavors
+
+| Gateway | Protocol | Backed By |
+|---|---|---|
+| **S3 File Gateway** | NFS / SMB | Amazon S3 |
+| **FSx File Gateway** | SMB | Amazon FSx for Windows File Server |
+| **Volume Gateway** | iSCSI (block) | S3 (cached or fully-stored architectures) |
+| **Tape Gateway** | Virtual Tape Library | S3 / Glacier |
+
+> **Exam tip:** "replace our physical backup-tape process" -> **Tape Gateway** specifically, not DataSync or S3 File Gateway. "On-prem apps need ongoing, cached, unmodified access to AWS-backed data" -> match the protocol named in the scenario to the right gateway flavor above.
 
 ## How These Fit Together in One Migration
 
@@ -34,13 +47,15 @@ These aren't mutually exclusive alternatives - a real migration project typicall
 | You need to migrate (or continuously replicate) a database's data | AWS DMS |
 | Source and target databases use different engines | AWS SCT, before DMS |
 | You need to bulk-sync files from an on-prem NFS/SMB share, or between AWS storage services | AWS DataSync |
-| Transferring the data over the network would take more than about a week | AWS Snowball |
+| Transferring the data over the network would take more than about a week | AWS Snowball (now end-of-sale for new customers - see **AWS Data Transfer Terminal**) |
+| On-prem apps must keep working unmodified against data durably stored in AWS, ongoing | AWS Storage Gateway |
+| You just need a dedicated, private, consistent-bandwidth network link | AWS Direct Connect (often paired with DataSync) |
 | External partners need to push/pull files over FTP/FTPS/SFTP | AWS Transfer Family |
 | You need data you don't own, from a third party | AWS Data Exchange |
 
-> **Exam tip:** the fastest way to eliminate wrong answers on these questions is to first ask *"what is literally being moved - a whole server, a database, files, or someone else's data?"* That alone usually narrows it to one service before you even look at the online/offline or agent details.
+> **Exam tip:** the fastest way to eliminate wrong answers on these questions is to first ask *"what is literally being moved - a whole server, a database, files, or someone else's data - or is nothing being 'moved' at all, just accessed on an ongoing basis?"* That alone usually narrows it to one service before you even look at the online/offline or agent details. "Move/migrate/sync a dataset" points to DataSync; "ongoing, unmodified access" points to Storage Gateway instead - a frequent exam conflation.
 
-See also: [AWS DMS](../01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-DMS.md), [AWS Application Migration Service (MGN)](../01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Application-Migration-Service-MGN.md), [AWS DataSync](../01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-DataSync.md), [AWS Snowball Family](../01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Snowball-Family.md).
+See also: [AWS DMS](../01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-DMS.md), [AWS Application Migration Service (MGN)](../01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Application-Migration-Service-MGN.md), [AWS DataSync](../01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-DataSync.md), [AWS Snowball Family](../01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Snowball-Family.md), [AWS Storage Gateway](../01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Storage-Gateway.md), [AWS Direct Connect](../01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Direct-Connect.md).
 
 ## Amazon ECS vs. Amazon EKS vs. AWS Fargate vs. AWS Batch
 

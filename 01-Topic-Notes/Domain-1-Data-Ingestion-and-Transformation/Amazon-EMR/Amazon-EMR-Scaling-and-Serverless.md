@@ -20,6 +20,25 @@
 
 > **Exam tip:** "mix Spot, On-Demand, and Savings Plan capacity, auto-scaled, within one cluster" -> **EMR Managed Scaling**, not the older Automatic Scaling (which is rule-based and instance-groups-only). Scale-down order to remember: task nodes before core nodes, Spot before On-Demand.
 
+## Cost Optimization for a Provisioned Cluster: S3 + Graviton, and the Spot Risk Ladder
+
+For "configure a cost-effective provisioned EMR cluster for Spark, without compromising reliability" scenarios, two levers carry **zero operational trade-off**:
+
+- **S3 (EMRFS) as the data lake**, instead of HDFS-only storage - keeps data durable independent of the cluster. You can terminate the whole cluster (stop paying for compute) without losing data, then spin up a fresh cluster against the same S3 data later. This is why **ephemeral/transient EMR clusters** depend on S3 rather than HDFS-only.
+- **Graviton (ARM) instances** for core and task nodes - supported on EMR since 5.30.0/6.1.0+, giving the same ~20% lower cost / better energy efficiency as plain EC2 Graviton (see [AWS Graviton](../Compute/AWS-Graviton.md)), with **no interruption risk at all** - a straightforward price-performance win.
+
+**Spot Instances carry a real, AWS-documented risk ladder by node type** - don't treat "Spot on EMR" as a single yes/no:
+
+| Node | Spot Risk |
+|---|---|
+| **Task** | **Safe** - holds no HDFS data; AWS's own docs call this "a strategic way to expand... capacity while minimizing costs" with "minimal effect" if terminated |
+| **Core** | **Risky** - holds HDFS data; only use Spot here "when partial HDFS data loss is tolerable" |
+| **Primary/Master** | **Riskiest** - only Spot if sudden termination of the *whole cluster* is acceptable |
+
+> **Correction:** a test may mark "Spot Instances for task nodes" as the *wrong* answer in a "pick the two best cost optimizations" question, favoring S3 + Graviton instead - likely because Graviton carries zero trade-off while Spot (even on task nodes) carries some residual interruption risk, which a strict reading of "without compromising reliability" can be used to exclude. Don't walk away thinking Spot-on-task-nodes is actually unsafe - AWS's own guidance explicitly recommends it. In a differently-worded question ("which Spot placement is safest"), task nodes is the correct answer.
+
+> **Exam tip:** Graviton changes the **instance architecture** (guaranteed improvement, no interruption risk); Spot changes the **pricing model** (deeper discount, interruption risk that depends on node type). They're not mutually exclusive - a well-architected cluster commonly combines both (e.g. Graviton Spot task nodes). "Which EMR node type is safe for Spot?" -> task nodes, every time.
+
 ## EMR Serverless
 
 - Choose an **EMR release and runtime** (Spark, Hive, Presto) - no cluster to provision.

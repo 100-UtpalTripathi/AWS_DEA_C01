@@ -29,6 +29,17 @@ Quick lookup of which type each data service in this vault actually uses, pulled
 | Amazon CloudWatch | Interface |
 | Most other services (SNS, Glue, etc.) | Interface (where supported) |
 
+## S3 Access Points + VPC Endpoint Policies: Every Layer Must Independently Allow
+
+A specific, exam-tested gotcha: a request routed through an **S3 Access Point** (optionally VPC-origin, restricted to a specific VPC) has to clear **every** policy layer in its path - none of them substitute for another, and a request can fail even when the layers you'd normally check are already correct.
+
+- Confirmed (AWS S3 docs): "For an application or user to be able to access objects through an access point, both the access point and the underlying bucket... must permit the request" - accessing via an access point is always a **dual check** against the access point's own policy and the bucket policy, never a single bucket-policy check alone.
+- When an **Interface VPC endpoint** (PrivateLink) sits in the path too, its own endpoint policy adds a third independent filter: "Requests from your VPC to Amazon S3 only succeed through an access point if the VPC endpoint policy grants access to both the access point and the underlying bucket."
+- Net result: a request through an access point **and** a VPC interface endpoint must clear at least **four** gates - the caller's IAM identity policy, the access point policy, the bucket policy (if present), and the VPC endpoint policy - and every one of them has to say yes.
+- **The specific trap**: the same S3 objects have two different "ARN faces" - a bucket ARN and an access-point ARN. A VPC endpoint policy written to allow the **bucket's** ARN (e.g. `arn:aws:s3:::my-bucket/*`) does **not** cover a request arriving via the **access point's** ARN - the endpoint policy has to separately list the access point's own resources. A Glue job (or any client) whose IAM role and access point policy are both already correctly scoped can still fail here, because the endpoint policy is the one layer that only mentioned the bucket, not the access point.
+
+> **Exam tip:** "a request through an S3 Access Point fails even though the IAM role and access point policy are already correct" -> check the **VPC interface endpoint policy** next - it must separately allow the **access point's own resources**, not just the underlying bucket. The general lesson generalizes beyond S3: whenever a request passes through an indirection layer (an access point, PrivateLink, a CDN), verify that *every* policy in the path references the resource the request actually arrives as, not just the resource it ultimately reads from. KMS key policies enforce the same "independent gate" idea - see [AWS KMS](../AWS-KMS.md#the-key-policy-is-an-independent-gate).
+
 ## VPC Peering
 
 - Connects **two VPCs privately**, using AWS's own network - they behave as if on the same network.

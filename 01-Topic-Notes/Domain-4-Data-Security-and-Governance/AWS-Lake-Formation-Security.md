@@ -5,8 +5,10 @@
 ## Data Permissions
 
 - Permissions can be tied to **IAM users/roles**, **SAML** federated identities, or **external AWS accounts**.
-- Can use **policy tags** applied to databases, tables, or columns, instead of naming every resource individually.
+- Can use **LF-Tags** applied to databases, tables, or columns, instead of naming every resource individually.
 - Can grant **specific permissions** scoped down to particular **tables or columns** - finer-grained than a blanket database grant.
+
+> **Correction:** AWS's own Lake Formation documentation calls this feature **LF-Tags** ("In Lake Formation, these attributes are called LF-Tags"). **"Policy tags" is not an AWS Lake Formation term** - it's a different product's feature name (Google BigQuery's column-level security). If a question or a practice test uses "policy tags" in a Lake Formation context, read it as **LF-Tags** - same concept, AWS's actual term.
 
 ## Data Filters - Row, Column, and Cell-Level Security
 
@@ -34,6 +36,16 @@ Both are real Lake Formation permission mechanisms (LF-Tags are the "policy tags
 | Can do row-level filtering? | **No** | **Yes** |
 
 > **Exam tip:** a question asking for **row-level** security is **always** a Data Filters answer, never LF-Tags - tags attach to whole catalog objects (databases/tables/columns), not to individual rows. Watch for distractors that sound plausible but aren't real Lake Formation access-control mechanisms: **Blueprints** are for setting up data ingestion workflows (see [AWS Lake Formation](../Domain-2-Data-Store-Management/AWS-Lake-Formation.md)), not permissions; manually creating separate **database views** per group, or partitioning **"data lakes"** by department, aren't native Lake Formation security features at all.
+
+## RBAC (IAM Roles) + LF-Tags Together
+
+A pattern worth recognizing as a unit, not two separate features: one **IAM role per job function** (e.g. `ClinicalResearch`, `Compliance`) represents *who* someone is, logically - and an **LF-Tag grant** (e.g. `classification=PII` vs. `classification=non-PII`) decides *what that identity can see*, by a durable classification rule rather than a grant hard-coded to each physical table/column.
+
+- **Why it beats per-resource grants at scale**: named resource-level grants scale as `principals x resources` - every new table/column needs a new grant per role. LF-TBAC scales as `principals + resources` - tag the new column, and every role's existing tag-based grant already covers it. This is the concrete reason it fits a data lake where tables/columns are added frequently and minimizing ongoing permission maintenance matters.
+- **Column-level override**: a column inherits its table's LF-Tag by default but can be tagged differently - this is specifically what lets two roles see different columns *within the same table* (e.g. `Compliance` sees a PII column tagged differently from the rest of an otherwise-shared table) without splitting the table in two or duplicating data.
+- A full worked example (healthcare data lake, `ClinicalResearch` vs. `Compliance` analysts) lives in [AWS Lake Formation](../Domain-2-Data-Store-Management/AWS-Lake-Formation.md) - this note covers the access-control pattern itself; that one covers the scenario end-to-end.
+
+> **Exam tip:** "job-function-based access" + "PII vs. non-PII columns" + "data grows constantly, minimize ongoing permission maintenance" -> **IAM roles (RBAC) + Lake Formation LF-Tags**, not bucket/prefix-level controls, not physical data duplication, and not encryption-as-authorization (encryption protects data at rest/in transit; it says nothing about which identity is allowed to see which column).
 
 ## Cross-Account Access
 

@@ -1,6 +1,6 @@
 # AWS Certified Data Engineer – Associate (DEA-C01) — Study Progress Tracker
 
-Progress tracker for certification prep notes. Check items off as each service is studied. For pure navigation — every note, nested exactly as the folders are, no checkboxes — see [INDEX.md](INDEX.md). For a running log of concepts/tradeoffs missed while solving test series — see [Test-Series-Review.md](Test-Series-Review.md).
+Progress tracker for certification prep notes. Check items off as each service is studied. For pure navigation — every note, nested exactly as the folders are, no checkboxes — see [INDEX.md](INDEX.md). For exam mechanics, answering technique, and the ML/GenAI skill-bullet map — see [Exam-Tips-and-Strategy.md](Exam-Tips-and-Strategy.md).
 
 ## Core Data Engineering Concepts
 
@@ -13,6 +13,7 @@ Cross-cutting concepts that aren't tied to one AWS service but show up across do
 - [ ] [Data Residency and Compliance](00-Core-Concepts/Data-Residency-and-Compliance.md)
 - [ ] [AWS Well-Architected Framework](00-Core-Concepts/AWS-Well-Architected-Framework.md)
 - [ ] [Accessing AWS](00-Core-Concepts/Accessing-AWS.md)
+- [ ] [SQL Joins and Query Patterns](00-Core-Concepts/SQL-Joins-and-Query-Patterns.md)
 
 ## Domain 1: Data Ingestion and Transformation (34%)
 
@@ -35,6 +36,8 @@ Cross-cutting concepts that aren't tied to one AWS service but show up across do
   - [ ] [AWS Database Migration Service (DMS)](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-DMS.md)
   - [ ] [AWS Schema Conversion Tool (SCT)](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Schema-Conversion-Tool-SCT.md)
   - [ ] [AWS DataSync](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-DataSync.md)
+  - [ ] [AWS Storage Gateway](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Storage-Gateway.md)
+  - [ ] [AWS Direct Connect](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Direct-Connect.md)
   - [ ] [AWS Snowball Family](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Snowball-Family.md)
   - [ ] [AWS Data Exchange](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Data-Exchange.md)
   - [ ] [AWS Transfer Family](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Migration-and-Transfer/AWS-Transfer-Family.md)
@@ -56,8 +59,7 @@ Cross-cutting concepts that aren't tied to one AWS service but show up across do
   - [x] [Amazon EKS](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Containers/Amazon-EKS.md)
   - [x] [Amazon ECR](01-Topic-Notes/Domain-1-Data-Ingestion-and-Transformation/Containers/Amazon-ECR.md)
 
-**Comparisons & Tradeoffs:** [Domain-1-Data-Ingestion-and-Transformation.md](02-Service-Comparisons-Tradeoffs/Domain-1-Data-Ingestion-and-Transformation.md)  
-**Practice Questions:** [questions.md](03-Practice-Questions-and-Doubts/Domain-1-Data-Ingestion-and-Transformation/questions.md) | **Doubts:** [doubts.md](03-Practice-Questions-and-Doubts/Domain-1-Data-Ingestion-and-Transformation/doubts.md)
+**Comparisons & Tradeoffs:** [Domain-1-Data-Ingestion-and-Transformation.md](02-Service-Comparisons-Tradeoffs/Domain-1-Data-Ingestion-and-Transformation.md)
 
 ## Domain 2: Data Store Management (26%)
 
@@ -73,6 +75,7 @@ Cross-cutting concepts that aren't tied to one AWS service but show up across do
 - [x] [AWS Lake Formation](01-Topic-Notes/Domain-2-Data-Store-Management/AWS-Lake-Formation.md)
 - [ ] [Amazon DataZone](01-Topic-Notes/Domain-2-Data-Store-Management/Amazon-DataZone.md)
 - [x] [AWS Glue Data Catalog](01-Topic-Notes/Domain-2-Data-Store-Management/AWS-Glue-Data-Catalog.md)
+- [ ] [Amazon SageMaker Catalog and Unified Studio](01-Topic-Notes/Domain-2-Data-Store-Management/Amazon-SageMaker-Catalog-and-Unified-Studio.md)
 - [x] [Amazon OpenSearch Service](01-Topic-Notes/Domain-2-Data-Store-Management/Amazon-OpenSearch-Service/Amazon-OpenSearch-Service.md) - overview + decision guide
   - [x] [Architecture and Storage](01-Topic-Notes/Domain-2-Data-Store-Management/Amazon-OpenSearch-Service/Amazon-OpenSearch-Architecture-and-Storage.md)
   - [x] [Index Management and Security](01-Topic-Notes/Domain-2-Data-Store-Management/Amazon-OpenSearch-Service/Amazon-OpenSearch-Index-Management-and-Security.md)
@@ -86,8 +89,7 @@ Cross-cutting concepts that aren't tied to one AWS service but show up across do
 - [ ] [EC2 Instance Store](01-Topic-Notes/Domain-2-Data-Store-Management/EC2-Instance-Store.md)
 - [ ] [AWS Backup](01-Topic-Notes/Domain-2-Data-Store-Management/AWS-Backup.md) (incl. Backup Vault Lock)
 
-**Comparisons & Tradeoffs:** [Domain-2-Data-Store-Management.md](02-Service-Comparisons-Tradeoffs/Domain-2-Data-Store-Management.md)  
-**Practice Questions:** [questions.md](03-Practice-Questions-and-Doubts/Domain-2-Data-Store-Management/questions.md) | **Doubts:** [doubts.md](03-Practice-Questions-and-Doubts/Domain-2-Data-Store-Management/doubts.md)
+**Comparisons & Tradeoffs:** [Domain-2-Data-Store-Management.md](02-Service-Comparisons-Tradeoffs/Domain-2-Data-Store-Management.md)
 
 ## Domain 3: Data Operations and Support (22%)
 
@@ -112,8 +114,7 @@ Cross-cutting concepts that aren't tied to one AWS service but show up across do
 - [x] [AWS Glue Workflows and Triggers](01-Topic-Notes/Domain-3-Data-Operations-and-Support/AWS-Glue-Workflows-and-Triggers.md)
 - [ ] [Amazon SNS & SQS](01-Topic-Notes/Domain-3-Data-Operations-and-Support/Amazon-SNS-SQS.md)
 
-**Comparisons & Tradeoffs:** [Domain-3-Data-Operations-and-Support.md](02-Service-Comparisons-Tradeoffs/Domain-3-Data-Operations-and-Support.md)  
-**Practice Questions:** [questions.md](03-Practice-Questions-and-Doubts/Domain-3-Data-Operations-and-Support/questions.md) | **Doubts:** [doubts.md](03-Practice-Questions-and-Doubts/Domain-3-Data-Operations-and-Support/doubts.md)
+**Comparisons & Tradeoffs:** [Domain-3-Data-Operations-and-Support.md](02-Service-Comparisons-Tradeoffs/Domain-3-Data-Operations-and-Support.md)
 
 ## Domain 4: Data Security and Governance (18%)
 
@@ -133,8 +134,7 @@ Cross-cutting concepts that aren't tied to one AWS service but show up across do
 - [ ] [Amazon Route 53](01-Topic-Notes/Domain-4-Data-Security-and-Governance/Amazon-Route-53.md)
 - [ ] [Amazon CloudFront](01-Topic-Notes/Domain-4-Data-Security-and-Governance/Amazon-CloudFront.md)
 
-**Comparisons & Tradeoffs:** [Domain-4-Data-Security-and-Governance.md](02-Service-Comparisons-Tradeoffs/Domain-4-Data-Security-and-Governance.md)  
-**Practice Questions:** [questions.md](03-Practice-Questions-and-Doubts/Domain-4-Data-Security-and-Governance/questions.md) | **Doubts:** [doubts.md](03-Practice-Questions-and-Doubts/Domain-4-Data-Security-and-Governance/doubts.md)
+**Comparisons & Tradeoffs:** [Domain-4-Data-Security-and-Governance.md](02-Service-Comparisons-Tradeoffs/Domain-4-Data-Security-and-Governance.md)
 
 ## Git Notes (Basic to Advanced)
 
@@ -149,7 +149,7 @@ Supplementary reference, not an exam domain — practical Git skills for working
 
 ## Machine Learning & Generative AI on AWS
 
-Supplementary reference, not a DEA-C01 exam domain — SageMaker's ML lifecycle, foundation models, Amazon Bedrock, fine-tuning, RAG/vector search, and Amazon Quick/Kendra. Some pieces (Feature Store, Ground Truth, Data Wrangler) are genuinely DEA-relevant; most of this deck goes well beyond the official blueprint.
+Not a separate exam domain, but genuinely tested — the official exam guide (v1.2) weaves ML/GenAI into all 4 domains via 10 specific skill bullets (SageMaker Catalog, SageMaker Unified Studio domains/units/projects, ML Lineage Tracking, Data Wrangler, vector index types, Bedrock knowledge-base vectorization, LLM integration). "Perform ML training and inferences" is explicitly out of scope. See [Exam-Tips-and-Strategy.md](Exam-Tips-and-Strategy.md) for the full skill-bullet map. This folder goes deeper than the exam needs for genuine ML/GenAI background — treat the mapped pieces as priority, the rest as bonus depth.
 
 - [ ] [Amazon SageMaker Fundamentals](05-Machine-Learning-and-GenAI/01-Amazon-SageMaker-Fundamentals.md)
 - [ ] [SageMaker Data Labeling and Preparation](05-Machine-Learning-and-GenAI/02-SageMaker-Data-Labeling-and-Preparation.md)

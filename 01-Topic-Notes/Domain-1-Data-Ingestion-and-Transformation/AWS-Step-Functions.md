@@ -59,6 +59,45 @@ The exam-critical distinction the slides don't cover at all - choosing the wrong
 - **Run a Job (`.sync`)**: wait for a service's own job to finish (e.g. a Batch job, an EMR step) before continuing - **Standard only**.
 - **Wait for Callback (`.waitForTaskToken`)**: pause until an external process calls back with a task token (e.g. waiting on human approval, or a long external process) - **Standard only**.
 
+## Error Handling: Retry and Catch
+
+Error handling is declared in the state machine definition itself (ASL), not in your Lambda/application code - two primitives:
+
+- **`Retry`**: re-attempts a failed state automatically. Configured per state, as a list of retriers, each naming the **error type(s)** it applies to, an `IntervalSeconds` (initial wait), a `BackoffRate` (multiplier applied each retry), and a `MaxAttempts`. Different error types on the same state can have different retry policies (e.g. retry a throttling error aggressively, but fail fast on a validation error).
+- **`Catch`**: when retries are exhausted (or for an error type with no retrier), routes execution to a **fallback state** instead of failing the whole execution - can scope the catch to specific error names (e.g. `States.TaskFailed`, a custom Lambda exception name, or `States.ALL` as a catch-all) and capture the error details into a chosen field via `ResultPath`, so the fallback state can inspect *why* it failed.
+
+> **Exam tip:** "automatically re-attempt a transient failure with backoff" -> **Retry**. "If it still fails, route to a cleanup/notification/fallback state instead of failing the whole execution" -> **Catch**. Both live in the state machine's own JSON definition - no application-level try/catch or polling needed.
+
+## Troubleshooting: A Task Isn't Executing
+
+**Scenario:** a state machine orchestrating a pipeline (e.g. EMR -> S3/Redshift) isn't executing one of its `Task` states. Pick the two highest-probability troubleshooting actions.
+
+**The two right moves:**
+
+1. **Review CloudWatch Logs for the state machine's execution** - if logging is enabled, Step Functions logs detailed per-event execution data, including failure-type events like `TaskFailed`, `TaskSubmitFailed`, `TaskStartFailed`, and `ExecutionFailed` - exactly the events that show *why* a task isn't running.
+2. **Inspect the IAM execution role** attached to the state machine - Step Functions must be explicitly granted permission (via the role's policies) to call the target service's APIs. A role missing the relevant permissions (e.g. `elasticmapreduce:*`, or the S3 permissions the EMR step needs) is one of the most common reasons a `Task` state silently fails to invoke its target.
+
+**Lower-probability / wrong moves for this symptom:**
+
+- **CloudTrail** - an account-wide audit log of API calls (who called what, success/fail at the API layer) - not a targeted view into *this workflow's* own execution/error detail. Good for "was an API call denied," bad for "why did step 4 of my pipeline not run."
+- **State machine definition syntax errors** - a real failure mode, but it would typically block the execution from *starting/validating* at all, not cause one specific task to silently not execute while everything else proceeds normally.
+- **VPC NACLs/security groups** - a plausible root cause for connectivity failures generally, but a secondary check *after* logs and IAM have been ruled out, not the first move for "a task just isn't executing."
+
+> **Prerequisite gotcha:** Step Functions' own CloudWatch logging is **opt-in, not automatic**. Creating a **Standard** Workflow via the console does **not** configure it to send logs to CloudWatch - you must explicitly set a `LoggingConfiguration`. (Express Workflows created via the console are the one exception - logged by default.) If logging was never enabled, "review CloudWatch Logs" has nothing to show, and that absence is itself a diagnostic clue.
+
+### Which CloudWatch Logs Do I Check - Lambda's, or Step Functions'?
+
+A specific, frequently-confused version of the above: a `Task` state invoking a **Lambda function** fails. Two different, complementary log sources, and you generally want both:
+
+| | Lambda's own CloudWatch Logs | Step Functions' CloudWatch logging |
+|---|---|---|
+| Log group | `/aws/lambda/<function-name>` | Whatever log group you configured in the state machine's `LoggingConfiguration` |
+| Turned on by default? | **Yes** - Lambda creates this log group automatically on first invocation, as long as its execution role has the `logs:CreateLogGroup`/`CreateLogStream`/`PutLogEvents` permissions (the `AWSLambdaBasicExecutionRole` managed policy supplies these, and the console attaches it by default when you create a function) | **No** for Standard Workflows - must be explicitly enabled (see above) |
+| What it shows | The function's **full execution output** - every log line, print/logger statement, and (for an unhandled exception) the exception type, message, and stack trace | A `TaskFailed` execution-history event with an `error` field (the error code/name, e.g. `Lambda.Unknown` or the exception's class name) and a `cause` field (a short description of the failure) - a **summary**, not the Lambda's full log output |
+| Scope | Just that one function's invocations | The whole state machine's execution - every state, not just Lambda tasks |
+
+> **Exam tip:** "a Lambda task inside a Step Functions workflow fails - which CloudWatch Logs do I check?" -> check **both**, but for different reasons: the **Lambda function's own log group** (`/aws/lambda/<name>`) for the detailed failure (full output, stack trace) - this needs no Step-Functions-side configuration at all - and **Step Functions' own execution history/CloudWatch log** (if enabled) to see *which state* failed and the `error`/`cause` summary in the context of the whole workflow. Don't assume enabling one gives you the other: Lambda's logging is unconditional once its execution role has the right permissions; Step Functions' is a separate opt-in setting on the state machine itself.
+
 ## Orchestration Options: Step Functions vs. AWS Glue Workflows & Triggers vs. Amazon MWAA vs. Amazon EventBridge
 
 A cross-family cluster: all four can "kick off and coordinate a pipeline," but they target very different scopes.
@@ -79,6 +118,8 @@ A cross-family cluster: all four can "kick off and coordinate a pipeline," but t
 - **Map** state = data engineering's bread and butter for this service; know **Distributed Map** specifically for "process a huge number of S3 objects in parallel."
 - Workflow **type (Standard/Express) is immutable** once the state machine is created.
 - Standard = exactly-once + long-running + full history. Express = at-least-once (async) or at-most-once (sync) + short + cheap at volume.
+- A task silently not executing -> check **CloudWatch Logs** (if enabled) + the **IAM execution role** first, not CloudTrail or network ACLs.
+- A failing **Lambda task** -> check **both** the Lambda's own log group (`/aws/lambda/<name>`, unconditional once its role has the right permissions) and Step Functions' own execution history/log (opt-in) - they show different levels of detail.
 
 ## Related
 
@@ -88,3 +129,5 @@ A cross-family cluster: all four can "kick off and coordinate a pipeline," but t
 - [AWS Lambda](Compute/AWS-Lambda.md)
 - [AWS Batch](Compute/AWS-Batch.md)
 - [Amazon SNS & SQS](../Domain-3-Data-Operations-and-Support/Amazon-SNS-SQS.md)
+- [Amazon CloudWatch Logs](../Domain-3-Data-Operations-and-Support/Amazon-CloudWatch/Amazon-CloudWatch-Logs.md)
+- [Amazon EMR](Amazon-EMR/Amazon-EMR.md)

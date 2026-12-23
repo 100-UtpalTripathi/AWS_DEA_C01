@@ -28,8 +28,33 @@ Amazon S3 --> AWS Glue (crawler) --+--> Amazon Redshift (Spectrum)
 - Can run **periodically** to pick up new data/schema changes.
 - Populates the **Glue Data Catalog**, which stores only the **table definition** (metadata) - the original data always stays where it is (e.g. in S3).
 - Once cataloged, unstructured/semi-structured data in S3 can be queried like it's structured, from Redshift Spectrum, Athena, EMR, or QuickSight.
+- **Classifier order**: custom classifiers (that you define) run first, in the order you specify - first match wins; built-in classifiers (JSON/CSV/Avro/Parquet/etc.) only run if no custom classifier matches.
+- **Partition inference**: a path like `sales/year=2019/month=Jan/day=1` is inferred as one table with partition keys `year`/`month`/`day`. A path that doesn't use `key=value` style still gets partitioned, just with generic column names (`partition_0`, `partition_1`, ...).
+- **Schema-change policy** on each crawler run: update the catalog to match the source (the default - can silently reshape columns downstream jobs depend on), add **new columns only** (safer for production), or **ignore** and leave the catalog untouched.
+- The **Data Catalog itself is a fully managed, serverless drop-in replacement for the Apache Hive Metastore** - one per account per region, natively wired into Athena/Redshift Spectrum/EMR/Glue. A self-hosted Hive Metastore still shows up for on-prem Hadoop/Hive tooling or multi-cloud setups that expect the real Hive Metastore API instead.
+
+> **Exam tip:** re-crawling a stable, unchanging dataset on a tight recurring schedule just burns DPU-cost and risks unwanted schema drift via the default "always sync to source" policy - prefer incremental crawls, S3-event-triggered crawls, or "add new columns only" once a dataset's shape has settled.
 
 > Full crawler/catalog mechanics, S3 partition design, and the Hive metastore relationship are covered in depth in [AWS Glue Data Catalog](../../Domain-2-Data-Store-Management/AWS-Glue-Data-Catalog.md).
+
+## Glue Job Types: Spark vs. Python Shell vs. Ray
+
+| Job type | Engine | Scale | Job bookmarks | Best for |
+|---|---|---|---|---|
+| **Spark** (`glueetl`) | Apache Spark | Distributed, DPU-billed | Supported | Standard large-scale ETL - the default choice |
+| **Python Shell** (`pythonshell`) | Plain Python | 0.0625 or 1 DPU only, ~14-20GB local disk | **Not supported** | Small scripts, API calls, light transforms - not distributed work |
+| **Ray** | Distributed Python (Ray) | Distributed, DPU-billed | Supported | ML/data-processing workloads written in Python without hand-writing Spark |
+
+> **Exam tip:** "lightweight script, just a few thousand rows, an API call" -> **Python Shell** (cheapest, but no job bookmarks and no distributed scale). "Terabytes, nightly, needs incremental processing via bookmarks" -> **Spark**.
+
+## DPUs (Data Processing Units)
+
+- **1 DPU = 4 vCPUs + 16GB RAM**. Billed per DPU-hour, by the second, with a 1-minute minimum per job run.
+- **Standard workers**: `G.025X` (0.25 DPU, streaming jobs only) through `G.1X`/`G.2X`/`G.4X`/.../`G.16X`.
+- **Memory-optimized "R" workers** (`R.1X`-`R.8X`): double the RAM per DPU vs. the equivalent `G` worker - reach for these when a job's failures point to executor memory pressure rather than raw CPU/parallelism.
+- **Flex execution** only supports `G.1X`/`G.2X` worker types (see [AWS Glue ETL](AWS-Glue-ETL.md#glue-flex-jobs)).
+
+> **Exam tip:** more/bigger DPUs = faster job, higher cost per run - right-size to actual data volume instead of over-provisioning by default. A gap between `numberAllExecutors` and `numberMaxNeededExecutors` (see the troubleshooting section in [AWS Glue ETL](AWS-Glue-ETL.md#troubleshooting-a-glue-spark-job-runtime-spikes--memory-pressure)) means the job is short on DPU capacity, not that it needs a bigger worker type.
 
 ## Glue Cost Model
 
